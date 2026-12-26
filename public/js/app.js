@@ -83,7 +83,7 @@
     li.append(w, b); $('items').append(li);
     return { u, li, w };
   });
-  // 증강이 있어야 보이는 문장: 푸힛, 로또
+  // 증강이 있어야 보이는 문장: 포잇, 로또
   const [mobCard, lottoCard] = [Sim.MOB_WORD, Sim.LOTTO_WORD].map(word => {
     const li = document.createElement('li'), w = document.createElement('span'), b = document.createElement('b');
     li.className = 'extra'; li.hidden = true; w.className = 'w'; w.textContent = word; li.append(w, b); $('items').append(li);
@@ -172,7 +172,8 @@
     for (const e of s.e) {
       if (e[0] === 'n') { feed(`${s.p[e[2]][0]}: 문장에서 글자를 빼앗김`, 'elite'); if (e[2] === me) say('이름을 빼앗겼습니다'); } else if (e[0] === 't') { if (e[1] === me) catStep(e[2]); } else if (e[0] === 'w') { feed(`폭탄: ${who(e[1])} → ${who(e[2])}`); if (e[2] === me) sfx.castle(); } else if (e[0] === 'z') { feed(`${who(e[1])}: 폭탄이 터져 유닛 전멸`, 'elite'); sfx.castle(); if (e[1] === me) say('폭탄이 터졌습니다'); } else if (e[0] === 'q') { feed(`${s.p[e[1]][0]}: 악보 ${e[2]}/3`, 'elite'); if (e[2] === 3) say('악보가 완성됐다!'); } else if (e[0] === 'o') say(e[2] ? '연주가 시작됩니다' : '연주가 멈췄습니다'); else if (e[0] === 'l') { feed(`${who(e[1])}: 로또 ${LOTTO[e[2]]}`, e[2] ? 'elite' : ''); if (e[2] === 3) say('로또 1등!'); } else if (e[0] === 'v') feed(`${UNITS[e[4]].word}: ${s.p[e[3]][1] === team ? '우리 편이 되었습니다' : '상대 편이 되었습니다'}`, 'elite'); else if (e[0] === 'b' && e[3]) { say('영웅 병사 출격!'); sfx.elite(); } else if (e[0] === 'g' && AUGS[e[2]].id === 'hero') say('병사 한 명을 조심하라고?');
     }
-    const g = s.song; $('song').hidden = !g; if (g) $('song').textContent = `♪ ${g[0] === team ? '우리' : '상대'} 드래곤이 연주 중, ${g[1]}초 뒤 폭발`;
+    const songs = s.song.map((n, i) => (n < 0 ? '' : `♪ ${i === team ? '우리' : '상대'} 드래곤 연주 중, ${n}초 뒤 건물 파괴`)).filter(Boolean);
+    $('song').hidden = !songs.length; $('song').textContent = songs.join('  /  ');
   }
 
   // ---------- 주문 ----------
@@ -301,7 +302,7 @@
       if (r.item !== undefined) { sfx.ok(Math.min(12, r.combo)); feed(gain(c.u)); } else if (r.hero) sfx.elite(); else if (r.elite) { sfx.elite(); feed(`정예 ${c.u.word} 출격!`, 'elite'); } else { sfx.ok(Math.min(12, r.combo)); feed(`${c.u.word} 출격`); }
     } else if (r.reason !== 'over') {
       sfx.bad(); input.classList.remove('shake'); void input.offsetWidth; input.classList.add('shake');
-      feed({ miss: '오타! 연속 기록이 끊겼습니다', stop: '푸힛 만 칠 수 있습니다', mob: `푸힛 유닛은 ${Sim.MOB_CAP}마리까지 나옵니다`, bomb: '폭탄부터 처리하세요', cap: `팀 병력이 가득 찼습니다 (${cap})`, cost: '팀 자원이 부족합니다: ' + [r.gold && `${r.gold}G`, r.stone && `소환석 ${r.stone}개`, r.big && `큰 소환석 ${r.big}개`].filter(Boolean).join(', '), free: '우리 팀의 병사와 궁수가 가득 찼습니다', spell: '우리 팀이 주문을 모두 썼습니다', fast: '너무 빠릅니다. 잠시 뒤 다시 치세요' }[r.reason] || '');
+      feed({ miss: '오타! 연속 기록이 끊겼습니다', stop: '포잇 만 칠 수 있습니다', mob: `포잇 유닛은 ${Sim.MOB_CAP}마리까지 나옵니다`, bomb: '폭탄부터 처리하세요', cap: `팀 병력이 가득 찼습니다 (${cap})`, cost: '팀 자원이 부족합니다: ' + [r.gold && `${r.gold}G`, r.stone && `소환석 ${r.stone}개`, r.big && `큰 소환석 ${r.big}개`].filter(Boolean).join(', '), free: '우리 팀의 병사와 궁수가 가득 찼습니다', spell: '우리 팀이 주문을 모두 썼습니다', fast: '너무 빠릅니다. 잠시 뒤 다시 치세요' }[r.reason] || '');
     }
     if (r.combo !== undefined) $('combo').textContent = r.combo;
   }

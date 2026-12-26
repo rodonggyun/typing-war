@@ -84,8 +84,8 @@
   const AUGS = [
     { id: 'hero', word: '병사 한 명을 조심하라고?', desc: '내 병사가 1000골드 + 큰 소환석 10개짜리 영웅이 됨. 체력과 공격력 1000배, 이동 속도 10분의 1. 한 번만 부를 수 있음' },
     { id: 'name', word: '키미노 나마에와', desc: '상대 한 명을 골라, 게임이 끝날 때까지 문장에서 글자를 빼앗음' },
-    { id: 'stop', word: '생각하는 것을 그만두었다!', desc: '푸힛 만 칠 수 있음. 칠 때마다 무작위 유닛이 공짜로 나오고 병력 제한이 없음. 능력치는 60%로 고정' },
-    { id: 'score', word: '악보가 완성됐다!', desc: '세 주문을 내가 모두 쓰고 드래곤을 부르면 상대 건물이 10초마다 터짐. 팀원이 주문을 쓰면 실패' },
+    { id: 'stop', word: '생각하는 것을 그만두었다!', desc: '포잇 만 칠 수 있음. 칠 때마다 무작위 유닛이 공짜로 나오고 병력 제한이 없음. 능력치는 60%로 고정' },
+    { id: 'score', word: '악보가 완성됐다!', desc: '세 주문을 내가 모두 쓴 뒤 드래곤을 부르면 15초 뒤 상대 건물 하나를 부수고 사라짐. 드래곤 3마리면 승리. 팀원이 주문을 쓰면 실패' },
     { id: 'lefty', word: '사실 나 왼손잡이야', desc: '유닛 이름을 거꾸로 쳐야 하는 대신 유닛 값이 절반' },
     { id: 'why', word: '네가 왜 거기서 나와', desc: '내 유닛이 상대 건물 바로 앞에서 나오고 건물에 주는 피해가 3배. 대신 우리 성을 지킬 수 없음' },
     { id: 'fake', word: '진짜는 이 안에 있다', desc: '유닛을 부르면 가짜 4마리가 함께 나옴. 진짜의 체력 -10%' },
@@ -96,14 +96,14 @@
     { id: 'cho', word: 'ㅊㅅㅁ ㅊㄷ ㄷ', desc: '유료 유닛과 골드, 소환석을 초성만 쳐도 됨. 유닛 값이 2배' }
   ];
   AUGS.forEach((a, i) => { a.index = i; });
-  // 한 사람이 함께 가질 수 없는 증강: 푸힛만 칠 수 있으면 다른 문장을 치는 증강은 쓸모가 없다
+  // 한 사람이 함께 가질 수 없는 증강: 포잇만 칠 수 있으면 다른 문장을 치는 증강은 쓸모가 없다
   const CLASH = { stop: ['hero', 'score', 'lefty', 'fake', 'lotto', 'cho'] };
   const BOT_SKIP = ['hero', 'score', 'lotto']; // 컴퓨터가 다루지 못하는 증강
-  const HERO = { gold: 1000, stone: 0, big: 10 }, MOB_WORD = '푸힛', MOB_CAP = 100, LOTTO_WORD = '로또', LOTTO = 100;
-  // 푸힛으로 나올 확률(%). 유닛 순서대로
+  const HERO = { gold: 1000, stone: 0, big: 10 }, MOB_WORD = '포잇', MOB_CAP = 100, LOTTO_WORD = '로또', LOTTO = 100;
+  // 포잇으로 나올 확률(%). 유닛 순서대로
   const MOB_ODDS = [32.5, 32.5, 16, 9, 5, 2.5, 1.5, 0.7, 0.15, 0.08, 0.04, 0.03];
   const LOTTO_ODDS = [70, 25, 4, 1]; // 꽝, 2배, 5배, 드래곤 5마리
-  const BOMB_TIME = 60, BOMB_REST = 60, BOMBS = ['이 폭탄은 제 것이 아닙니다', '빨간 선을 자를까 파란 선을 자를까', '침착하게 한 글자씩 치면 됩니다', '네 폭탄 내 폭탄 따지지 말자', '째깍째깍 소리가 들리시나요', '엄마 나 지금 조금 바빠', '이것만 치고 바로 잘게요', '폭탄에는 반품이 없습니다', '손가락아 제발 나를 살려 줘'];
+  const SONG_TIME = 15, BOMB_TIME = 60, BOMB_REST = 60, BOMBS = ['이 폭탄은 제 것이 아닙니다', '빨간 선을 자를까 파란 선을 자를까', '침착하게 한 글자씩 치면 됩니다', '네 폭탄 내 폭탄 따지지 말자', '째깍째깍 소리가 들리시나요', '엄마 나 지금 조금 바빠', '이것만 치고 바로 잘게요', '폭탄에는 반품이 없습니다', '손가락아 제발 나를 살려 줘'];
   const CATS = 'ㅁㄴㅇㄹㅋㅎㅂㅈㄷㄱㅛㅕㅑㅐㅔㅗㅓㅏㅣ';
   const roll = odds => { let x = Math.random() * 100, i = 0; while (i < odds.length - 1 && (x -= odds[i]) >= 0) i++; return i; };
 
@@ -192,7 +192,7 @@
       this.pending = [];
       this.events = [];
       this.over = null;
-      this.song = null; // 악보: {team, unit, at}
+      this.songs = [null, null]; // 팀마다 연주 중인 드래곤: {unit, at}
       this.pickLeft = 0;
       this.hits = 1 + 0.6 * (size - 1); // 인원이 많을수록 건물이 단단하다
       this.structs = [0, 1].map(team => STRUCTS.map((d, i) => {
@@ -308,12 +308,23 @@
           for (const a of this.units) if (a.owner === p.index && a.hp > 0 && !a.hero) { this.events.push(['x', Math.round(a.x), Math.round(a.y), 60]); this.kill(a); }
         } else if (b && t >= b.bot) this.passBomb(p);
       }
-      const g = this.song;
-      if (!g) return;
-      if (g.unit.hp <= 0 || g.unit.team !== g.team) { this.song = null; this.events.push(['o', g.team, 0]); return; }
-      if (t < g.at) return;
-      const q = this.front(1 - g.team); g.at = t + 10; q.hp = 0;
-      if (q.id === 'castle') this.finish(g.team, 'song'); else this.events.push(['k', q.team, q.i, 1]);
+      this.songs.forEach((g, team) => {
+        if (!g || this.over) return;
+        if (g.unit.hp <= 0 || g.unit.team !== team) this.events.push(['o', team, 0]); // 죽거나 빼앗기면 멈춘다
+        else if (t < g.at) return;
+        else { // 건물 하나를 부수고 드래곤은 사라진다
+          const q = this.front(1 - team); q.hp = 0; this.kill(g.unit);
+          if (q.id === 'castle') return this.finish(team, 'song');
+          this.events.push(['k', q.team, q.i, 1]);
+        }
+        this.songs[team] = null; this.play(team);
+      });
+    }
+    // 연주를 기다리는 드래곤이 있으면 한 마리씩 차례로 연주한다
+    play(team) {
+      const a = !this.songs[team] && this.units.find(u => u.singer && u.hp > 0 && u.team === team);
+      if (!a) return;
+      a.singer = false; this.songs[team] = { unit: a, at: this.time + SONG_TIME }; this.events.push(['o', team, 1]);
     }
     cat(p) {
       let w = ''; while (w.length < 3) w += CATS[Math.floor(Math.random() * CATS.length)];
@@ -390,7 +401,7 @@
       const a = this.spawn(u, p.team, pi, elite, { hero });
       if (this.has(p, 'fake')) for (let i = 0; i < 4; i++) this.spawn(u, p.team, pi, elite, { hero, fake: true });
       // 악보: 세 주문을 혼자 쓴 뒤 직접 부른 드래곤이 연주를 시작한다
-      if (u.id === 'dragon' && p.score && p.score.length === 3 && !this.song) { this.song = { team: p.team, unit: a, at: this.time + 10 }; this.events.push(['o', p.team, 1]); }
+      if (u.id === 'dragon' && p.score && p.score.length === 3) { a.singer = true; this.play(p.team); }
       return { ok: true, unit: u.index, elite, hero, combo: p.combo, strokes: n };
     }
     draw(p) {
@@ -449,7 +460,7 @@
       return this.players.some(q => !q.bot) && this.units.length > 5 && Math.random() < 0.1 ? 0 : -1;
     }
 
-    // tag: hero 영웅, mob 푸힛, fake 가짜, nolimit 병력 한도에 안 들어감
+    // tag: hero 영웅, mob 포잇, fake 가짜, nolimit 병력 한도에 안 들어감
     spawn(u, team, owner, elite, tag = {}) {
       const dir = team ? -1 : 1, lane = rnd(-190, 190), p = this.players[owner];
       const near = this.has(p, 'why') && !tag.hero, goal = this.front(1 - team), at = near ? LEN - goal.at - goal.r - 60 : CASTLE_R + 25;
@@ -479,7 +490,7 @@
     // 내 동료가 돼라: 죽인 적이 편을 바꾼다
     turn(a, owner) {
       this.release(a);
-      a.owner = owner; a.team = this.players[owner].team; a.dir = a.team ? -1 : 1; a.turned = true; a.target = null; a.look = 0;
+      a.owner = owner; a.team = this.players[owner].team; a.dir = a.team ? -1 : 1; a.turned = true; a.singer = false; a.target = null; a.look = 0;
       a.hp = Math.min(a.maxHp, a.hp + a.maxHp / 2);
       this.events.push(['v', Math.round(a.x), Math.round(a.y), owner, a.u.index]);
     }
@@ -715,7 +726,7 @@
         st: this.structs.map(t => t.flatMap(q => [Math.ceil(q.hp), q.max])),
         sp: this.spells, dark: this.dark.map(t => Math.max(0, +(t - this.time).toFixed(1))),
         pause: this.choosing() ? Math.max(1, Math.ceil(this.pickLeft)) : 0, wait: this.players.filter(p => p.offer || p.pickTo).length,
-        song: this.song ? [this.song.team, Math.max(0, Math.ceil(this.song.at - this.time))] : 0,
+        song: this.songs.map(g => (g ? Math.max(0, Math.ceil(g.at - this.time)) : -1)),
         u: this.units.map(a => [a.id, a.u.index, a.team, a.owner, Math.round(a.x), Math.round(a.y), Math.max(1, Math.round(a.hp / a.maxHp * 100)), (a.elite ? 1 : 0) + (a.hero ? 2 : 0) + (a.fake ? 4 : 0), a.target && a.target.x < a.x ? -1 : a.target ? 1 : a.dir]),
         p: this.players.map(p => [p.name, p.team, p.bot ? 1 : 0, p.strokes, p.summons, p.kills, p.best, p.count, p.misses, p.augs.map(a => a.index), p.offer ? p.offer.map(a => a.index) : 0, p.owed, this.cap(p.index), p.gold, p.stone, p.big, p.charged ? 1 : 0, p.free, this.freeCap(p.index), this.state(p)]),
         e: this.events, over: this.over
