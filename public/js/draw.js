@@ -361,9 +361,9 @@
         const q = spot(i, n), y = q.y - [150, 212, 300][n]; c.fillStyle = INK; c.fillRect(q.x - 73, y - 3, 146, 18); c.fillStyle = TEAM[i].light; c.fillRect(q.x - 70, y, 140 * this.hp[i][n], 12);
       }
       this.effects(c, dt, now);
-      if (this.dark) { // 최전선 아군 주변만 보인다
-        const q = this.lead(), g = c.createRadialGradient(q.x, q.y - 20, 120, q.x, q.y - 20, 250); g.addColorStop(0, 'rgba(12,6,26,0)'); g.addColorStop(1, '#0c061a');
-        c.fillStyle = g; c.fillRect(m.x - W / m.z, m.y - H / m.z, W * 2 / m.z, H * 2 / m.z);
+      if (this.dark) { // 맨 앞 아군 주변만 보인다. 아군이 없으면 아무것도 보이지 않는다
+        const q = this.lead(), g = c.createRadialGradient(q.x, q.y - 20, 85, q.x, q.y - 20, 125); g.addColorStop(0, 'rgba(0,0,0,0)'); g.addColorStop(1, '#000');
+        c.fillStyle = q.hp === undefined ? '#000' : g; c.fillRect(m.x - W / m.z, m.y - H / m.z, W * 2 / m.z, H * 2 / m.z);
       }
       if (this.flash > 0) { c.fillStyle = `rgba(255,240,220,${this.flash})`; c.fillRect(m.x - W / m.z, m.y - H / m.z, W * 2 / m.z, H * 2 / m.z); this.flash = Math.max(0, this.flash - dt * 0.9); }
       if (this.mini) this.minimap(W, H);
@@ -413,7 +413,7 @@
     }
     minimap(W, H) {
       const v = this.mini, c = v.getContext('2d'), k = v.width / WORLD.w;
-      if (this.dark) { c.fillStyle = '#0c061a'; c.fillRect(0, 0, v.width, v.height); return; }
+      if (this.dark) { c.fillStyle = '#000'; c.fillRect(0, 0, v.width, v.height); return; }
       c.drawImage(this.bg, 0, 0, v.width, v.height);
       for (let i = 0; i < 2; i++) {
         const w = spot(i, 0), o = spot(i, 1), m = Sim.WALL_HALF;

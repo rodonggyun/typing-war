@@ -231,6 +231,18 @@
     feed(`${s.p[e[1]][0]}: ${word} 발동`, 'elite'); if (mine) sfx.elite(); else sfx.castle();
   }
 
+  // 왼쪽 위에 팀별로 이름을 보여 준다
+  let rosterKey = '';
+  function paintRoster(ps) {
+    const key = JSON.stringify(ps.map(p => p.slice(0, 3))) + me; if (key === rosterKey) return; rosterKey = key;
+    $('roster').replaceChildren(...[1, 0].map(t => {
+      const row = document.createElement('div'), h = document.createElement('dt'), d = document.createElement('dd');
+      row.className = t ? 'red' : 'blue'; h.textContent = (t ? '빨강팀' : '파랑팀') + (t === team ? ' (우리)' : '');
+      ps.forEach((p, i) => { if (p[1] !== t) return; if (d.childNodes.length) d.append(', '); const n = document.createElement(i === me ? 'b' : 'span'); n.textContent = p[0]; d.append(n); });
+      row.append(h, d); return row;
+    }));
+  }
+
   // ---------- 증강 ----------
   let offerKey = '', ownedKey = '', cap = Sim.CAP;
   function choose(n) { if (online) net({ t: 'pick', n }); else if (local) local.game.choose(me, n); sfx.elite(); }
@@ -336,7 +348,7 @@
     cards.forEach(c => drawIcon(c.cv, c.u.id, t));
     $('cpm').textContent = $('combo').textContent = '0'; paintArmy(0, Sim.CAP); $('clock').textContent = '0:00'; $('clock').className = '';
     paintStructs([0, 1].map(() => Sim.STRUCTS.flatMap(q => [1, 1]))); ['A', 'B'].forEach(k => { $('num' + k).textContent = ''; });
-    $('pause').hidden = $('dark').hidden = true; closeSpell(); spellCard.c.textContent = `무료 ${Sim.SPELL_MAX}/${Sim.SPELL_MAX}`; spellCard.li.classList.remove('poor'); paintAugs(null); setRules(null); paintBomb(null); $('song').hidden = true; paintWallet(0, 0, 0, 0, 0, Sim.FREE_CAP); $('feed').replaceChildren(); input.value = ''; hint(); show('game');
+    $('pause').hidden = $('dark').hidden = true; closeSpell(); spellCard.c.textContent = `무료 ${Sim.SPELL_MAX}/${Sim.SPELL_MAX}`; spellCard.li.classList.remove('poor'); paintAugs(null); setRules(null); paintBomb(null); $('song').hidden = true; $('roster').replaceChildren(); rosterKey = ''; document.body.classList.remove('blind'); paintWallet(0, 0, 0, 0, 0, Sim.FREE_CAP); $('feed').replaceChildren(); input.value = ''; hint(); show('game');
     startAt = performance.now() + count * 1000; bannerN = -1;
   }
   let bannerN = -1, bannerUntil = 0;
@@ -359,7 +371,7 @@
     if (screen !== 'game') return;
     if (lastSnap && s.st[team].some((v, i) => i % 2 === 0 && v < lastSnap.st[team][i]) && performance.now() - castleBeep > 700) { castleBeep = performance.now(); sfx.castle(); }
     lastSnap = s;
-    paintStructs(s.st);
+    paintStructs(s.st); paintRoster(s.p); document.body.classList.toggle('blind', s.dark[team] > 0);
     const sec = Math.floor(s.time); $('clock').textContent = `${Math.floor(sec / 60)}:${String(sec % 60).padStart(2, '0')}`;
     if (s.p[me]) paintArmy(s.p[me][7], s.p[me][12]);
     const x = (s.p[me] && s.p[me][19]) || {}, mine = !!(s.p[me] && (s.p[me][10] || x.t));
