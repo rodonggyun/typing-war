@@ -92,7 +92,7 @@
     { id: 'cat', word: '고양이가 키보드를 밟았다', desc: '20초마다 상대 한 명의 입력칸에 엉뚱한 글자 3개가 끼어듦. 60초마다 나에게도 끼어듦' },
     { id: 'bomb', word: '폭탄 돌리기', desc: '60초 뒤 터지는 폭탄을 상대에게 넘김. 문장을 치면 서로에게 넘어가고 시간은 계속 흐름. 터질 때 들고 있던 사람의 유닛이 모두 터짐' },
     { id: 'lotto', word: '로또 1등', desc: '로또 를 치면 100골드를 걸고 도박. 2배 25%, 5배 4%, 드래곤 5마리 1%' },
-    { id: 'ally', word: '내 동료가 돼라', desc: '내 유닛을 죽인 적이 10% 확률로 우리 편이 됨. 내 유닛 능력치 -30%' },
+    { id: 'ally', word: '내 동료가 돼라', desc: '내 유닛을 죽인 적이 3% 확률로 우리 편이 됨 (영웅 제외). 내 유닛 능력치 -30%' },
     { id: 'cho', word: 'ㅊㅅㅁ ㅊㄷ ㄷ', desc: '유료 유닛과 골드, 소환석을 초성만 쳐도 됨. 유닛 값이 2배' }
   ];
   AUGS.forEach((a, i) => { a.index = i; });
@@ -500,7 +500,7 @@
       if (target.hp <= 0) {
         this.kill(target);
         if (this.players[owner] && !target.fake) this.players[owner].kills++;
-        if (by && by.hp > 0 && by.team !== target.team && !by.fake && !by.hero && !target.fake && this.has(this.players[target.owner], 'ally') && Math.random() < 0.1) this.turn(by, target.owner);
+        if (by && by.hp > 0 && by.team !== target.team && !by.fake && !by.hero && !target.fake && this.has(this.players[target.owner], 'ally') && Math.random() < 0.03) this.turn(by, target.owner);
       }
     }
 
