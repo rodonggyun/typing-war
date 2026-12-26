@@ -2,7 +2,7 @@
 (function () {
   'use strict';
   const $ = id => document.getElementById(id);
-  const { UNITS, DIFF, AUGS } = Sim;
+  const { UNITS, ITEMS, DIFF, AUGS } = Sim;
   const store = { get: (k, d) => { try { return localStorage.getItem('tw_' + k) || d; } catch { return d; } }, set: (k, v) => { try { localStorage.setItem('tw_' + k, v); } catch { /* 저장 불가 환경 */ } } };
   const view = new View($('field'), null);
   const input = $('type');
@@ -61,14 +61,34 @@
 
   // ---------- 유닛 목록 ----------
   const cards = UNITS.map(u => {
-    const li = document.createElement('li'), cv = document.createElement('canvas'), w = document.createElement('span'), r = document.createElement('span');
+    const li = document.createElement('li'), cv = document.createElement('canvas'), w = document.createElement('span'), r = document.createElement('span'), c = document.createElement('span');
+    c.className = 'c';
+    if (!u.gold) c.textContent = `무료 0/${Sim.FREE_CAP}`; else {
+      c.textContent = u.gold + 'G';
+      for (const [n, k] of [[u.stone, 'gem'], [u.big, 'gem big']]) if (n) { const g = document.createElement('i'); g.className = k; c.append(' ', g, String(n)); }
+    }
     cv.width = cv.height = 100; w.className = 'w'; w.textContent = u.word; r.className = 'r'; r.textContent = `${u.role} · ${u.strokes}타`;
-    li.title = `체력 ${u.hp}, 공격력 ${u.dmg}`;
-    li.append(cv, w, r); $('cards').append(li);
+    li.title = `체력 ${u.hp}, 공격력 ${u.dmg}, 골드 ${u.gold || 0}${u.stone ? ', 소환석 ' + u.stone : ''}${u.big ? ', 큰 소환석 ' + u.big : ''}`;
+    li.append(cv, w, r, c); $('cards').append(li);
     // 글자마다 몇 타까지 쳐야 끝나는지
     let n = 0; const ends = [...u.word].map(ch => (n += Sim.jamo(ch).length));
     return { u, li, cv, w, ends };
   });
+  const gain = t => (t.gold ? `+${t.gold}G` : t.big ? '큰 소환석 +1' : '소환석 +1');
+  const itemCards = ITEMS.map(u => {
+    const li = document.createElement('li'), w = document.createElement('span'), b = document.createElement('b');
+    li.className = u.gold ? '' : u.big ? 'st lg' : 'st'; w.className = 'w'; w.textContent = u.word; b.textContent = gain(u); li.title = `${u.strokes}타`;
+    li.append(w, b); $('items').append(li);
+    let n = 0; const ends = [...u.word].map(ch => (n += Sim.jamo(ch).length));
+    return { u, li, w, ends };
+  });
+  let walletKey = '';
+  function paintWallet(gold, stone, big, charged, free, freeCap) {
+    const key = [gold, stone, big, free, freeCap].join(); if (key === walletKey) return; walletKey = key;
+    $('gold').textContent = gold; $('stone').textContent = stone; $('big').textContent = big;
+    for (const c of cards) if (!c.u.gold) c.li.querySelector('.c').textContent = `무료 ${free}/${freeCap}`;
+    for (const c of cards) c.li.classList.toggle('poor', (!c.u.gold && free >= freeCap) || gold < (c.u.gold || 0) || stone < (c.u.stone || 0) || big < (c.u.big || 0));
+  }
   const typedPart = (el, word, ends, n) => { const done = ends.filter(e => e <= n).length, m = document.createElement('mark'); m.textContent = word.slice(0, done); el.replaceChildren(m, word.slice(done)); };
   function hint() {
     const raw = input.value, k = Sim.keys(raw); let any = false;
@@ -77,7 +97,7 @@
       any = any || hit; c.b.classList.toggle('hit', hit);
       if (hit) typedPart(c.t, c.a.word, c.ends, k.length); else c.t.textContent = c.a.word;
     }
-    for (const c of cards) {
+    for (const c of [...itemCards, ...cards]) {
       const hit = k && (c.u.keys.startsWith(k) || k === c.u.keys + ' ');
       any = any || hit;
       c.li.classList.toggle('dim', !!k && !hit); c.li.classList.toggle('hit', !!hit);
@@ -85,7 +105,7 @@
         typedPart(c.w, c.u.word, c.ends, k.length);
       } else c.w.textContent = c.u.word;
     }
-    if (k && !any) for (const c of cards) c.li.classList.remove('dim');
+    if (k && !any) for (const c of [...itemCards, ...cards]) c.li.classList.remove('dim');
     input.classList.toggle('bad', !!k && !any);
   }
 
@@ -143,12 +163,12 @@
     const ms = sentKeys.shift() || 0;
     if (r.ok && r.aug !== undefined) { sfx.elite(); return; }
     if (r.ok) {
-      const c = cards[r.unit]; c.li.classList.remove('pop'); void c.li.offsetWidth; c.li.classList.add('pop');
+      const c = r.item !== undefined ? itemCards[r.item] : cards[r.unit]; c.li.classList.remove('pop'); void c.li.offsetWidth; c.li.classList.add('pop');
       if (ms > 60) { speed.keys += r.strokes; speed.ms += ms; $('cpm').textContent = Math.round(speed.keys / speed.ms * 60000); }
-      if (r.elite) { sfx.elite(); feed(`정예 ${c.u.word} 출격!`, 'elite'); } else { sfx.ok(Math.min(12, r.combo)); feed(`${c.u.word} 출격`); }
+      if (r.item !== undefined) { sfx.ok(Math.min(12, r.combo)); feed(gain(c.u)); } else if (r.elite) { sfx.elite(); feed(`정예 ${c.u.word} 출격!`, 'elite'); } else { sfx.ok(Math.min(12, r.combo)); feed(`${c.u.word} 출격`); }
     } else if (r.reason !== 'over') {
       sfx.bad(); input.classList.remove('shake'); void input.offsetWidth; input.classList.add('shake');
-      feed({ miss: r.combo ? '오타! 연속 기록은 지켰습니다' : '오타! 연속 기록이 끊겼습니다', cap: `병력이 가득 찼습니다 (${cap})`, fast: '너무 빠릅니다. 잠시 뒤 다시 치세요' }[r.reason] || '');
+      feed({ miss: r.combo ? '오타! 연속 기록은 지켰습니다' : '오타! 연속 기록이 끊겼습니다', cap: `병력이 가득 찼습니다 (${cap})`, cost: '부족합니다: ' + [r.gold && `${r.gold}G`, r.stone && `소환석 ${r.stone}개`, r.big && `큰 소환석 ${r.big}개`].filter(Boolean).join(', '), free: '병사와 궁수는 합쳐서 더 부를 수 없습니다', fast: '너무 빠릅니다. 잠시 뒤 다시 치세요' }[r.reason] || '');
     }
     if (r.combo !== undefined) $('combo').textContent = r.combo;
   }
@@ -182,7 +202,7 @@
     $('nameA').textContent = t ? '파랑 성' : '파랑 성 (우리)'; $('nameB').textContent = t ? '빨강 성 (우리)' : '빨강 성';
     $('cpm').textContent = $('combo').textContent = '0'; $('army').textContent = `0/${Sim.CAP}`; $('clock').textContent = '0:00'; $('clock').className = '';
     ['A', 'B'].forEach(k => { $('hp' + k).style.transform = ''; $('num' + k).textContent = ''; });
-    paintAugs(null); $('feed').replaceChildren(); input.value = ''; hint(); show('game');
+    paintAugs(null); paintWallet(0, 0, 0, 0, 0, Sim.FREE_CAP); $('feed').replaceChildren(); input.value = ''; hint(); show('game');
     startAt = performance.now() + count * 1000; bannerN = -1;
   }
   let bannerN = -1, bannerUntil = 0;
@@ -199,7 +219,7 @@
     ['A', 'B'].forEach((k, i) => { $('hp' + k).style.transform = `scaleX(${s.hp[i] / s.max})`; $('num' + k).textContent = s.hp[i].toLocaleString(); });
     const sec = Math.floor(s.time); $('clock').textContent = `${Math.floor(sec / 60)}:${String(sec % 60).padStart(2, '0')}`;
     if (s.p[me]) $('army').textContent = `${s.p[me][7]}/${s.p[me][12]}`;
-    paintAugs(s.p[me]);
+    paintAugs(s.p[me]); if (s.p[me]) paintWallet(...s.p[me].slice(13, 19));
     for (const e of s.e) if (e[0] === 'g') feed(`${e[1] === me ? '내' : s.p[e[1]][0]} 증강: ${AUGS[e[2]].word}`, e[1] === me ? 'elite' : '');
     if (!hot && s.time > Sim.SUDDEN) { hot = true; $('clock').className = 'hot'; $('banner').textContent = '총공격!'; bannerUntil = performance.now() + 2200; feed('성의 방어가 멈추고 성이 받는 피해가 커집니다', 'elite'); }
     if (s.over) finish(s);

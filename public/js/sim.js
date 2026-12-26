@@ -43,23 +43,43 @@
   }
 
   // ---------- 유닛 ----------
-  // castle: 성에 주는 피해 배율, splash: 광역 반경
+  // gold/stone/big: 부르는 데 드는 골드/소환석/큰 소환석, castle: 성에 주는 피해 배율, splash: 광역 반경
   const UNITS = [
     { id: 'soldier', word: '병사', role: '기본 보병', hp: 145, dmg: 15, cd: 0.9, range: 14, speed: 88, r: 15 },
     { id: 'archer', word: '궁수', role: '원거리', hp: 76, dmg: 16, cd: 1.25, range: 190, speed: 82, r: 14, shot: 'arrow' },
-    { id: 'shield', word: '방패병', role: '단단한 방어', hp: 310, dmg: 12, cd: 1.1, range: 15, speed: 72, r: 18 },
-    { id: 'mage', word: '불꽃 마법사', role: '광역 마법', hp: 125, dmg: 24, cd: 1.6, range: 210, speed: 74, r: 15, shot: 'fire', splash: 62 },
-    { id: 'cavalry', word: '돌격 기마병', role: '빠른 돌파', hp: 250, dmg: 25, cd: 0.95, range: 22, speed: 150, r: 24 },
-    { id: 'healer', word: '치유의 성직자', role: '아군 회복', hp: 190, dmg: 9, cd: 1.0, range: 170, speed: 78, r: 15, shot: 'holy', heal: 34 },
-    { id: 'berserker', word: '넓적도끼 광전사', role: '주변 휩쓸기', hp: 430, dmg: 38, cd: 1.0, range: 22, speed: 98, r: 20, splash: 46 },
-    { id: 'catapult', word: '성벽을 부수는 투석기', role: '성 공격 3배', hp: 230, dmg: 44, cd: 3.2, range: 330, speed: 50, r: 27, shot: 'rock', splash: 50, castle: 3 },
-    { id: 'wolf', word: '핏빛 발톱을 번뜩이는 늑대인간', role: '초고속 공격', hp: 620, dmg: 36, cd: 0.5, range: 20, speed: 135, r: 23, castle: 1.5 },
-    { id: 'blade', word: '번개처럼 꿰뚫는 흑철의 마검사', role: '번개 광역', hp: 560, dmg: 37, cd: 0.9, range: 120, speed: 100, r: 20, shot: 'bolt', splash: 38, castle: 1.5 },
-    { id: 'golem', word: '긴 잠에서 깨어나 땅을 뒤흔드는 고대 골렘', role: '초대형 방벽', hp: 1000, dmg: 45, cd: 1.7, range: 32, speed: 52, r: 40, splash: 42, castle: 3 },
-    { id: 'dragon', word: '붉은 하늘을 찢고 내려온 불멸의 화염 드래곤', role: '최강의 화염', hp: 690, dmg: 43, cd: 1.35, range: 180, speed: 92, r: 42, shot: 'breath', splash: 38, castle: 2.5 }
+    { id: 'shield', word: '방패병', gold: 5, role: '단단한 방어', hp: 330, dmg: 13, cd: 1.1, range: 15, speed: 72, r: 18 },
+    { id: 'mage', word: '불꽃 마법사', gold: 15, role: '광역 마법', hp: 210, dmg: 44, cd: 1.6, range: 210, speed: 74, r: 15, shot: 'fire', splash: 62 },
+    { id: 'cavalry', word: '돌격 기마병', gold: 20, stone: 1, role: '빠른 돌파', hp: 440, dmg: 45, cd: 0.95, range: 22, speed: 150, r: 24 },
+    { id: 'healer', word: '치유의 성직자', gold: 25, stone: 2, role: '아군 회복', hp: 460, dmg: 28, cd: 1.0, range: 170, speed: 78, r: 15, shot: 'holy', heal: 62 },
+    { id: 'berserker', word: '넓적도끼 광전사', gold: 25, stone: 2, role: '주변 휩쓸기', hp: 640, dmg: 56, cd: 1.0, range: 22, speed: 98, r: 20, splash: 46 },
+    { id: 'catapult', word: '성벽을 부수는 투석기', gold: 35, stone: 3, role: '성 공격 3배', hp: 600, dmg: 112, cd: 3.2, range: 330, speed: 50, r: 27, shot: 'rock', splash: 50, castle: 3 },
+    { id: 'wolf', word: '핏빛 발톱을 번뜩이는 늑대인간', gold: 70, big: 1, role: '초고속 공격', hp: 780, dmg: 50, cd: 0.5, range: 20, speed: 135, r: 23, castle: 1.2 },
+    { id: 'blade', word: '번개처럼 꿰뚫는 흑철의 마검사', gold: 120, big: 2, role: '번개 광역', hp: 1300, dmg: 88, cd: 0.9, range: 120, speed: 100, r: 20, shot: 'bolt', splash: 38, castle: 1.2 },
+    { id: 'golem', word: '긴 잠에서 깨어나 땅을 뒤흔드는 고대 골렘', gold: 200, big: 3, role: '초대형 방벽', hp: 3400, dmg: 160, cd: 1.7, range: 32, speed: 52, r: 40, splash: 55, castle: 1.6 },
+    { id: 'dragon', word: '붉은 하늘을 찢고 내려온 불멸의 화염 드래곤', gold: 300, big: 4, role: '최강의 화염', hp: 5200, dmg: 300, cd: 1.35, range: 180, speed: 92, r: 42, shot: 'breath', splash: 85, castle: 1.3 }
   ];
   UNITS.forEach((u, i) => { u.index = i; u.keys = keys(u.word); u.strokes = strokes(u.word); });
   const BY_KEYS = new Map(UNITS.map(u => [u.keys, u]));
+
+  // ---------- 골드와 소환석 (띄어쓰기까지 일부러 어렵게 만든 문장이니 고치지 말 것) ----------
+  const ITEMS = [
+    { id: 'gold1', word: '골드주머니', gold: 15 },
+    { id: 'gold2', word: '커다 란 골드으 주 머어 니', gold: 35 },
+    { id: 'gold3', word: '엄 청나 게 크어 다란곯 드 주머 니임 니다', gold: 70 },
+    { id: 'stone', word: '소 환 석', stone: 1 },
+    { id: 'big', word: '커 다락고 앓 흠다 운소 환석', big: 1 }
+  ];
+  ITEMS.forEach((t, i) => { t.index = i; t.keys = keys(t.word); t.strokes = strokes(t.word); });
+  const ITEM_KEYS = new Map(ITEMS.map(t => [t.keys, t]));
+  // u를 부르려면 다음에 무엇을 쳐야 하는지. reach: 칠 수 있는 최대 타수(컴퓨터 난이도)
+  function nextWord(p, u, reach) {
+    if (p.stone < (u.stone || 0)) return ITEMS[3];
+    if (p.big < (u.big || 0)) return ITEMS[4];
+    const lack = (u.gold || 0) - p.gold;
+    if (lack <= 0) return u;
+    const can = ITEMS.filter(t => t.gold && t.strokes <= (reach || 99));
+    return can.find(t => t.gold >= lack) || can[can.length - 1];
+  }
 
   // ---------- 증강 ----------
   // mod: 가진 사람의 유닛에 곱하거나 더하는 값. only: 해당하는 유닛에만 적용
@@ -69,8 +89,8 @@
     { id: 'edge', word: '날카로운 칼날', desc: '내 유닛 공격력 +15%', mod: { dmg: 1.15 } },
     { id: 'haste', word: '빠른 손놀림', desc: '내 유닛 공격 속도 +15%', mod: { rate: 1.15 } },
     { id: 'boots', word: '질풍 장화', desc: '내 유닛 이동 속도 +35%, 체력 +10%', mod: { speed: 1.35, hp: 1.1 } },
-    { id: 'twin', word: '쌍둥이 소환', desc: '병사, 궁수, 방패병이 70% 확률로 한 마리 더 나옴', twin: 0.7 },
-    { id: 'horde', word: '인해전술', desc: '병력 한도 +10, 병사·궁수·방패병 체력과 공격력 +40%', cap: 10, only: low, mod: { hp: 1.4, dmg: 1.4 } },
+    { id: 'twin', word: '쌍둥이 소환', desc: '병사, 궁수, 방패병이 35% 확률로 한 마리 더 나옴', twin: 0.35 },
+    { id: 'horde', word: '인해전술', desc: '병력 한도 +10, 무료 유닛 한도 +5, 병사·궁수·방패병 체력과 공격력 +25%', cap: 10, free: 5, only: low, mod: { hp: 1.25, dmg: 1.25 } },
     { id: 'giant', word: '거인의 힘', desc: '40타 이상 상위 유닛 체력 +15%, 공격력 +12%', only: high, mod: { hp: 1.15, dmg: 1.12 } },
     { id: 'sniper', word: '꿰뚫는 명사수', desc: '원거리 유닛 사거리 +15%, 공격력 +10%', only: far, mod: { range: 1.15, dmg: 1.1 } },
     { id: 'leech', word: '흡혈의 이빨', desc: '적에게 준 피해의 15%만큼 체력 회복', leech: 0.15 },
@@ -93,6 +113,7 @@
   const LEN = Math.hypot(DX, DY), UX = DX / LEN, UY = DY / LEN;
 
   const CAP = 30;             // 한 사람이 동시에 거느릴 수 있는 유닛 수
+  const FREE_CAP = 10;        // 그중 무료 유닛(병사+궁수)의 한도
   const ELITE_EVERY = 10;     // 연속 성공 10번마다 정예
   const SUDDEN = 300;         // 총공격 시작(초)
   const LIMIT = 600;          // 제한 시간(초)
@@ -124,8 +145,8 @@
       let b = Math.floor(Math.random() * BOT_NAMES.length);
       this.players = players.map((p, i) => ({
         index: i, name: p.name || BOT_NAMES[b++ % BOT_NAMES.length], team: p.team, bot: p.bot || null,
-        strokes: 0, summons: 0, kills: 0, misses: 0, combo: 0, best: 0, count: 0,
-        budget: 90, budgetAt: 0, plan: null, augs: [], offer: null, offerEnd: 0, botPick: 0
+        strokes: 0, summons: 0, kills: 0, misses: 0, combo: 0, best: 0, count: 0, free: 0,
+        budget: 90, budgetAt: 0, plan: null, goal: null, gold: 0, stone: 0, big: 0, charged: false, augs: [], offer: null, offerEnd: 0, botPick: 0
       }));
     }
 
@@ -145,6 +166,7 @@
       if (a.guard) this.guard[p.team] += a.guard;
       for (const u of this.units) if (u.owner === p.index && u.hp > 0) this.refresh(u);
     }
+    freeCap(owner) { return FREE_CAP + this.sum(owner, 'free'); }
     sum(owner, key) { let n = 0; const p = this.players[owner]; if (p) for (const a of p.augs) n += a[key] || 0; return n; }
     // 정예 여부와 증강을 반영해 유닛의 실제 능력치를 다시 계산한다
     refresh(a) {
@@ -165,25 +187,37 @@
       if (!p || this.over) return { ok: false, reason: 'over' };
       const typed = keys(text).replace(/ $/, ''), aug = p.offer && p.offer.find(a => a.keys === typed);
       if (aug) { this.pickAug(p, aug); return { ok: true, aug: aug.index, combo: p.combo }; }
-      const u = BY_KEYS.get(typed);
-      if (!u) {
+      const u = BY_KEYS.get(typed), item = ITEM_KEYS.get(typed);
+      if (!u && !item) {
         if (!p.augs.some(a => a.focus)) p.combo = 0;
         p.misses++;
         return { ok: false, reason: 'miss', combo: p.combo };
       }
       const cap = CAP + this.sum(pi, 'cap');
-      if (p.count >= cap) return { ok: false, reason: 'cap', combo: p.combo };
+      if (u && (p.gold < (u.gold || 0) || p.stone < (u.stone || 0) || p.big < (u.big || 0))) {
+        return { ok: false, reason: 'cost', gold: Math.max(0, (u.gold || 0) - p.gold), stone: Math.max(0, (u.stone || 0) - p.stone), big: Math.max(0, (u.big || 0) - p.big), combo: p.combo };
+      }
+      if (u && !u.gold && p.free >= this.freeCap(pi)) return { ok: false, reason: 'free', combo: p.combo };
+      if (u && p.count >= cap) return { ok: false, reason: 'cap', combo: p.combo };
       // 사람이 칠 수 없는 속도(분당 1500타 이상)는 막는다
       p.budget = Math.min(90, p.budget + (this.time - p.budgetAt) * 25);
       p.budgetAt = this.time;
-      if (p.budget < u.strokes) return { ok: false, reason: 'fast', combo: p.combo };
-      p.budget -= u.strokes;
+      const n = (u || item).strokes;
+      if (p.budget < n) return { ok: false, reason: 'fast', combo: p.combo };
+      p.budget -= n;
       p.combo++; p.best = Math.max(p.best, p.combo);
-      p.strokes += u.strokes; p.summons++;
-      const elite = p.combo % (this.sum(pi, 'elite') || ELITE_EVERY) === 0;
+      p.strokes += n;
+      // 연속 기록을 채우면 다음에 부르는 유닛이 정예가 된다 (주머니를 치다가 채워도 날아가지 않게)
+      if (p.combo % (this.sum(pi, 'elite') || ELITE_EVERY) === 0) p.charged = true;
+      if (item) {
+        p.gold += item.gold || 0; p.stone += item.stone || 0; p.big += item.big || 0;
+        return { ok: true, item: item.index, combo: p.combo, strokes: n };
+      }
+      p.gold -= u.gold || 0; p.stone -= u.stone || 0; p.big -= u.big || 0; p.summons++;
+      const elite = p.charged; p.charged = false;
       this.spawn(u, p.team, pi, elite);
-      if (low(u) && p.count < cap && Math.random() < this.sum(pi, 'twin')) this.spawn(u, p.team, pi, false);
-      return { ok: true, unit: u.index, elite, combo: p.combo, strokes: u.strokes };
+      if (low(u) && p.count < cap && (u.gold || p.free < this.freeCap(pi)) && Math.random() < this.sum(pi, 'twin')) this.spawn(u, p.team, pi, false);
+      return { ok: true, unit: u.index, elite, combo: p.combo, strokes: n };
     }
 
     spawn(u, team, owner, elite) {
@@ -195,7 +229,7 @@
       };
       this.refresh(unit);
       this.units.push(unit);
-      if (this.players[owner]) this.players[owner].count++;
+      if (this.players[owner]) { this.players[owner].count++; if (!u.gold) this.players[owner].free++; }
       return unit;
     }
 
@@ -209,7 +243,7 @@
       target.hp -= amount;
       if (target.hp <= 0) {
         this.events.push(['d', target.u.index, target.team, Math.round(target.x), Math.round(target.y)]);
-        if (this.players[target.owner]) this.players[target.owner].count--;
+        if (this.players[target.owner]) { this.players[target.owner].count--; if (!target.u.gold) this.players[target.owner].free--; }
         if (this.players[owner]) this.players[owner].kills++;
         if (this.sum(target.owner, 'blast')) {
           const R = 60 + target.r, dmg = 10 + target.maxHp * 0.06;
@@ -369,18 +403,25 @@
       const d = DIFF[p.bot] || DIFF.normal;
       if (!p.plan) {
         const reach = { easy: 24, normal: 40, hard: 99, hell: 99 }[p.bot] || 40;
-        const pool = UNITS.filter(u => u.strokes <= reach);
+        const room = p.free < this.freeCap(p.index);
+        const pool = UNITS.filter(u => u.strokes <= reach && (u.gold || room));
+        const hard = p.bot === 'hard' || p.bot === 'hell';
         // 적이 성 가까이 오면 빨리 나오는 유닛을 고른다
         const danger = this.units.some(e => e.team !== p.team && Math.hypot(e.x - CASTLES[p.team].x, e.y - CASTLES[p.team].y) < 650);
-        const w = pool.map(u => (danger ? 30 / (u.strokes + 6) : 1) * (u.id === 'healer' ? 0.5 : 1) * (u.id === 'catapult' && this.time < 40 ? 0.3 : 1));
+        const w = pool.map(u => (danger ? 1 / (1 + (u.gold || 0)) : u.gold ? 1 : 1.6) * (u.id === 'healer' ? 0.5 : 1) * (u.id === 'catapult' && this.time < 40 ? 0.3 : 1));
         let r = Math.random() * w.reduce((s, v) => s + v, 0), i = 0;
         while (i < pool.length - 1 && (r -= w[i]) > 0) i++;
+        // 목표 유닛을 정해 두고 돈과 소환석을 모은다. 위험하거나 모으는 중간중간에는 무료 유닛으로 버틴다.
+        if (!p.goal || (!p.goal.gold && !room)) p.goal = pool[i];
+        let next = nextWord(p, p.goal, reach);
+        if (room && next !== p.goal && (danger ? Math.random() < 0.75 : Math.random() < (hard ? 0.35 : 0.4))) next = UNITS[Math.random() < 0.5 ? 0 : 1];
         const miss = Math.random() < d.err;
-        p.plan = { u: pool[i], miss, left: rnd(...d.think) + (pool[i].strokes + 1) / (d.cpm / 60) };
+        p.plan = { u: next, miss, left: rnd(...d.think) + (next.strokes + 1) / (d.cpm / 60) };
       }
       p.plan.left -= dt;
       if (p.plan.left > 0) return;
       const r = this.command(p.index, p.plan.miss ? 'ㅋ' : p.plan.u.word);
+      if (r.ok && p.plan.u === p.goal) p.goal = null;
       p.plan = r.reason === 'cap' ? { u: p.plan.u, miss: false, left: 0.5 } : null;
     }
 
@@ -389,7 +430,7 @@
         time: +this.time.toFixed(1),
         hp: this.castles.map(c => Math.ceil(c.hp)), max: this.maxHp,
         u: this.units.map(a => [a.id, a.u.index, a.team, a.owner, Math.round(a.x), Math.round(a.y), Math.max(1, Math.round(a.hp / a.maxHp * 100)), a.elite ? 1 : 0, a.target && a.target.x < a.x ? -1 : a.target ? 1 : a.dir]),
-        p: this.players.map(p => [p.name, p.team, p.bot ? 1 : 0, p.strokes, p.summons, p.kills, p.best, p.count, p.misses, p.augs.map(a => a.index), p.offer ? p.offer.map(a => a.index) : 0, p.offer ? Math.max(0, Math.ceil(p.offerEnd - this.time)) : 0, CAP + this.sum(p.index, 'cap')]),
+        p: this.players.map(p => [p.name, p.team, p.bot ? 1 : 0, p.strokes, p.summons, p.kills, p.best, p.count, p.misses, p.augs.map(a => a.index), p.offer ? p.offer.map(a => a.index) : 0, p.offer ? Math.max(0, Math.ceil(p.offerEnd - this.time)) : 0, CAP + this.sum(p.index, 'cap'), p.gold, p.stone, p.big, p.charged ? 1 : 0, p.free, this.freeCap(p.index)]),
         e: this.events, over: this.over
       };
       this.events = [];
@@ -397,5 +438,5 @@
     }
   }
 
-  return { Game, UNITS, AUGS, AUG_WAIT, WORLD, CASTLES, CASTLE_R, LEN, UX, UY, CAP, ELITE_EVERY, SUDDEN, LIMIT, DIFF, keys, strokes, jamo, progress };
+  return { Game, UNITS, ITEMS, nextWord, AUGS, AUG_WAIT, WORLD, CASTLES, CASTLE_R, LEN, UX, UY, CAP, ELITE_EVERY, SUDDEN, LIMIT, FREE_CAP, DIFF, keys, strokes, jamo, progress };
 });
