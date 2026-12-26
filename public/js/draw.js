@@ -208,6 +208,8 @@
     return cv;
   }
 
+  // 건물 위치. n: 0 방벽, 1 전진기지, 2 성
+  function spot(team, n) { const at = Sim.STRUCTS[n].at, p = team ? Sim.LEN - at : at; return { x: CASTLES[0].x + UX * p, y: CASTLES[0].y + UY * p }; }
   function castle(c, i, hp, shake, now) {
     const T = TEAM[i], { x, y } = CASTLES[i];
     c.save(); c.translate(x + (shake > 0 ? Math.sin(now * 70) * 5 * shake : 0), y + 60);
@@ -231,6 +233,32 @@
     c.restore();
   }
 
+  // 방벽의 한 토막. 길을 가로질러 여러 개가 늘어선다.
+  function wallPart(c, team, x, y, k, hp, shake, now) {
+    c.save(); c.translate(x + (shake > 0 ? Math.sin(now * 70 + k) * 4 * shake : 0), y);
+    c.fillStyle = 'rgba(30,50,20,.28)'; c.beginPath(); c.ellipse(0, 4, 40, 15, 0, 0, TAU); c.fill();
+    if (hp <= 0) { blob(c, '#8d8b80', poly(-28, 6, -20, -8, -4, -12, 10, -5, 26, 6), 3); c.restore(); return; }
+    const post = k % 8 === 0, h = post ? 84 : 58;
+    blob(c, '#cfccbe', box(-25, -h, 50, h + 6), 4); c.fillStyle = '#aeac9f'; c.fillRect(-23, -h + 2, 13, h + 2);
+    blob(c, '#dedccf', box(-29, -h - 12, 58, 15, 3), 4);
+    for (const m of [-26, -6, 14]) blob(c, '#dedccf', box(m, -h - 23, 12, 13, 2), 3);
+    if (post) { line(c, WOOD, 3, 0, -h - 18, 0, -h - 62); const f = Math.sin(now * 4 + k) * 3; blob(c, TEAM[team].main, poly(1, -h - 62, 30, -h - 52 + f, 1, -h - 40), 3); }
+    if (hp < 0.6 && k % 3 === 1) { c.strokeStyle = INK; c.lineWidth = 3; c.beginPath(); c.moveTo(-6, -h + 6); c.lineTo(5, -h + 20); c.lineTo(-3, -h + 32); c.stroke(); }
+    if (hp < 0.35 && k % 5 === 2) flame(c, 4, -h, 13, now + k);
+    c.restore();
+  }
+  function outpost(c, team, x, y, hp, shake, now) {
+    c.save(); c.translate(x + (shake > 0 ? Math.sin(now * 70) * 5 * shake : 0), y + 34); if (team) c.scale(-1, 1);
+    c.fillStyle = 'rgba(30,50,20,.28)'; c.beginPath(); c.ellipse(0, 0, 104, 32, 0, 0, TAU); c.fill();
+    if (hp <= 0) { blob(c, '#6f5238', poly(-70, 2, -52, -22, -20, -14, 4, -30, 34, -12, 70, 2), 4); line(c, WOOD, 8, -30, -8, -8, -52); line(c, WOOD, 8, 22, -8, 40, -40); c.restore(); return; }
+    for (let k = -78; k <= 78; k += 26) blob(c, '#a8764a', poly(k - 12, 2, k - 12, -46, k, -60, k + 12, -46, k + 12, 2), 3);
+    line(c, WOOD, 8, -40, -40, -32, -128); line(c, WOOD, 8, 40, -40, 32, -128); line(c, WOOD, 5, -38, -52, 34, -112); line(c, WOOD, 5, 38, -52, -34, -112);
+    blob(c, '#b98654', box(-50, -160, 100, 36, 3), 4); blob(c, TEAM[team].main, poly(-62, -172, 0, -218, 62, -172), 4);
+    line(c, WOOD, 4, -40, -160, -40, -174); line(c, WOOD, 4, 40, -160, 40, -174);
+    if (hp < 0.6) flame(c, 34, -56, 17, now); if (hp < 0.3) flame(c, -30, -150, 17, now + 2);
+    c.restore();
+  }
+
   // ---------- 전장 화면 ----------
   class View {
     constructor(canvas, mini) {
@@ -240,7 +268,7 @@
       this.reset(0, -1);
     }
     reset(team, me) {
-      this.team = team; this.me = me; this.units = new Map(); this.fx = []; this.dead = []; this.hp = [1, 1]; this.shake = [0, 0]; this.players = [];
+      this.team = team; this.me = me; this.units = new Map(); this.fx = []; this.dead = []; this.hp = [[1, 1, 1], [1, 1, 1]]; this.shake = [[0, 0, 0], [0, 0, 0]]; this.players = [];
       this.jump = true;
     }
     snap(s) {
@@ -252,11 +280,12 @@
         u.tx = x; u.ty = y; u.hp = hp; u.dir = dir;
       }
       for (const id of this.units.keys()) if (!seen.has(id)) this.units.delete(id);
-      s.hp.forEach((h, i) => { const f = h / s.max; if (f < this.hp[i] - 0.0001) this.shake[i] = Math.min(1, this.shake[i] + 0.35); this.hp[i] = f; });
+      s.st.forEach((t, i) => { for (let k = 0; k < 3; k++) { const f = t[k * 2] / t[k * 2 + 1]; if (f < this.hp[i][k] - 0.0001) this.shake[i][k] = Math.min(1, this.shake[i][k] + 0.35); this.hp[i][k] = f; } });
       for (const e of s.e) {
         if (e[0] === 'a') { const u = this.units.get(e[1]); if (u) u.atk = 1; }
         else if (e[0] === 's') this.fx.push({ k: e[1], x: e[2], y: e[3], x2: e[4], y2: e[5], t: 0, d: e[6], r: e[7] });
         else if (e[0] === 'x') this.fx.push({ k: 'dust', x: e[1], y: e[2], r: e[3], t: 0, d: 0.45 });
+        else if (e[0] === 'k') { const q = spot(e[1], e[2]); for (const m of e[2] ? [0] : [-150, 0, 150]) this.fx.push({ k: 'dust', x: q.x - UY * m, y: q.y + UX * m, r: 130, t: 0, d: 0.8 }); }
         else if (e[0] === 'h') this.fx.push({ k: 'heal', x: e[1], y: e[2], t: 0, d: 0.7 });
         else if (e[0] === 'd') this.dead.push({ k: e[1], team: e[2], x: e[3], y: e[4], t: 0 });
       }
@@ -301,14 +330,25 @@
         else if (UNITS[u.k].id === 'dragon') u.walk += dt;
         if (vis(u.x, u.y)) list.push(u);
       }
-      CASTLES.forEach((q, i) => { this.shake[i] = Math.max(0, this.shake[i] - dt * 2.5); list.push({ castle: i, y: q.y + 55 }); });
+      for (let i = 0; i < 2; i++) {
+        this.shake[i] = this.shake[i].map(v => Math.max(0, v - dt * 2.5));
+        const w = spot(i, 0), o = spot(i, 1);
+        for (let k = 0; k < 17; k++) { const m = (k - 8) * 26, x = w.x - UY * m, y = w.y + UX * m; if (vis(x, y)) list.push({ wall: k, team: i, x, y }); }
+        list.push({ post: i, x: o.x, y: o.y + 34 }, { castle: i, y: CASTLES[i].y + 55 });
+      }
       for (const d of this.dead) { d.t += dt; if (vis(d.x, d.y)) list.push(d); }
       this.dead = this.dead.filter(d => d.t < 0.6);
       list.sort((a, b) => a.y - b.y);
       for (const u of list) {
-        if (u.castle !== undefined) { castle(c, u.castle, this.hp[u.castle], this.shake[u.castle], now); continue; }
+        if (u.castle !== undefined) { castle(c, u.castle, this.hp[u.castle][2], this.shake[u.castle][2], now); continue; }
+        if (u.wall !== undefined) { wallPart(c, u.team, u.x, u.y, u.wall, this.hp[u.team][0], this.shake[u.team][0], now); continue; }
+        if (u.post !== undefined) { outpost(c, u.post, u.x, u.y - 34, this.hp[u.post][1], this.shake[u.post][1], now); continue; }
         if (u.t !== undefined) { this.corpse(c, u); continue; }
         this.unit(c, u);
+      }
+      for (let i = 0; i < 2; i++) { // 지금 부술 수 있는 건물에만 체력 막대
+        const n = this.hp[i].findIndex(v => v > 0); if (n < 0) continue;
+        const q = spot(i, n), y = q.y - [150, 212, 300][n]; c.fillStyle = INK; c.fillRect(q.x - 73, y - 3, 146, 18); c.fillStyle = TEAM[i].light; c.fillRect(q.x - 70, y, 140 * this.hp[i][n], 12);
       }
       this.effects(c, dt, now);
       if (this.mini) this.minimap(W, H);
@@ -357,6 +397,11 @@
     minimap(W, H) {
       const v = this.mini, c = v.getContext('2d'), k = v.width / WORLD.w;
       c.drawImage(this.bg, 0, 0, v.width, v.height);
+      for (let i = 0; i < 2; i++) {
+        const w = spot(i, 0), o = spot(i, 1), m = Sim.WALL_HALF;
+        if (this.hp[i][0] > 0) for (const [col, lw] of [['#fff', 13], [TEAM[i].main, 8]]) { c.strokeStyle = col; c.lineWidth = lw; c.beginPath(); c.moveTo((w.x + UY * m) * k, (w.y - UX * m) * k); c.lineTo((w.x - UY * m) * k, (w.y + UX * m) * k); c.stroke(); }
+        if (this.hp[i][1] > 0) { c.fillStyle = TEAM[i].main; c.strokeStyle = '#fff'; c.lineWidth = 3; c.beginPath(); c.rect(o.x * k - 7, o.y * k - 7, 14, 14); c.fill(); c.stroke(); }
+      }
       CASTLES.forEach((q, i) => { c.fillStyle = TEAM[i].main; c.strokeStyle = '#fff'; c.lineWidth = 3; c.beginPath(); c.rect(q.x * k - 11, q.y * k - 11, 22, 22); c.fill(); c.stroke(); });
       for (const u of this.units.values()) { c.fillStyle = TEAM[u.team].main; c.beginPath(); c.arc(u.x * k, u.y * k, UNITS[u.k].r > 30 ? 8 : 5, 0, TAU); c.fill(); if (u.owner === this.me) { c.strokeStyle = '#fff'; c.lineWidth = 2; c.stroke(); } }
       c.strokeStyle = '#fff'; c.lineWidth = 3; const m = this.cam; c.strokeRect((m.x - W / 2 / m.z) * k, (m.y - H / 2 / m.z) * k, W / m.z * k, H / m.z * k);

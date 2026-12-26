@@ -126,7 +126,6 @@
       if (offer.length) sfx.elite();
       hint();
     }
-    if (offer.length) $('augLeft').textContent = p[11] + '초';
     if (owned !== ownedKey) {
       ownedKey = owned;
       $('myAugs').replaceChildren(...(p ? p[9] : []).map(i => { const li = document.createElement('li'); li.textContent = AUGS[i].word; li.title = AUGS[i].desc; return li; }));
@@ -161,6 +160,7 @@
   }
   function ack(r) {
     const ms = sentKeys.shift() || 0;
+    if (r.reason === 'pause') { sfx.bad(); feed(r.mine ? '먼저 증강 이름을 치세요' : '증강을 고르는 동안에는 쉽니다'); return; }
     if (r.ok && r.aug !== undefined) { sfx.elite(); return; }
     if (r.ok) {
       const c = r.item !== undefined ? itemCards[r.item] : cards[r.unit]; c.li.classList.remove('pop'); void c.li.offsetWidth; c.li.classList.add('pop');
@@ -199,10 +199,9 @@
     team = t; me = index; lastSnap = null; hot = false; speed = { keys: 0, ms: 0 }; sentKeys = []; typeFrom = 0;
     document.body.dataset.team = t; view.reset(t, index); view.zoom = 1; setCam('front');
     cards.forEach(c => drawIcon(c.cv, c.u.id, t));
-    $('nameA').textContent = t ? '파랑 성' : '파랑 성 (우리)'; $('nameB').textContent = t ? '빨강 성 (우리)' : '빨강 성';
     $('cpm').textContent = $('combo').textContent = '0'; $('army').textContent = `0/${Sim.CAP}`; $('clock').textContent = '0:00'; $('clock').className = '';
-    ['A', 'B'].forEach(k => { $('hp' + k).style.transform = ''; $('num' + k).textContent = ''; });
-    paintAugs(null); paintWallet(0, 0, 0, 0, 0, Sim.FREE_CAP); $('feed').replaceChildren(); input.value = ''; hint(); show('game');
+    paintStructs([0, 1].map(() => Sim.STRUCTS.flatMap(q => [1, 1]))); ['A', 'B'].forEach(k => { $('num' + k).textContent = ''; });
+    $('pause').hidden = true; paintAugs(null); paintWallet(0, 0, 0, 0, 0, Sim.FREE_CAP); $('feed').replaceChildren(); input.value = ''; hint(); show('game');
     startAt = performance.now() + count * 1000; bannerN = -1;
   }
   let bannerN = -1, bannerUntil = 0;
@@ -210,25 +209,41 @@
     const left = Math.ceil((startAt - now) / 1000);
     if (left > 0) { if (left !== bannerN) { bannerN = left; $('banner').textContent = left; sfx.tick(); } } else if (bannerN > 0) { bannerN = 0; $('banner').textContent = '전투 시작!'; bannerUntil = now + 900; sfx.go(); } else if (bannerUntil && now > bannerUntil) { bannerUntil = 0; $('banner').textContent = ''; }
   }
+  // 팀마다 방벽, 전진기지, 성의 체력과 지금 부술 차례인 건물
+  const TEAM_NAME = ['파랑', '빨강'];
+  function paintStructs(st) {
+    st.forEach((q, i) => {
+      const k = 'AB'[i], n = Math.max(0, [0, 1, 2].findIndex(j => q[j * 2] > 0));
+      $('name' + k).textContent = `${TEAM_NAME[i]} ${Sim.STRUCTS[n].name}${i === team ? ' (우리)' : ''}`; $('num' + k).textContent = q[n * 2].toLocaleString();
+      [...$('hp' + k).children].forEach((b, j) => { b.classList.toggle('now', j === n); b.firstChild.style.transform = `scaleX(${q[j * 2] / q[j * 2 + 1]})`; });
+    });
+  }
   let castleBeep = 0;
   function onSnap(s) {
     view.snap(s);
     if (screen !== 'game') return;
-    if (lastSnap && s.hp[team] < lastSnap.hp[team] && performance.now() - castleBeep > 700) { castleBeep = performance.now(); sfx.castle(); }
+    if (lastSnap && s.st[team].some((v, i) => i % 2 === 0 && v < lastSnap.st[team][i]) && performance.now() - castleBeep > 700) { castleBeep = performance.now(); sfx.castle(); }
     lastSnap = s;
-    ['A', 'B'].forEach((k, i) => { $('hp' + k).style.transform = `scaleX(${s.hp[i] / s.max})`; $('num' + k).textContent = s.hp[i].toLocaleString(); });
+    paintStructs(s.st);
     const sec = Math.floor(s.time); $('clock').textContent = `${Math.floor(sec / 60)}:${String(sec % 60).padStart(2, '0')}`;
     if (s.p[me]) $('army').textContent = `${s.p[me][7]}/${s.p[me][12]}`;
-    paintAugs(s.p[me]); if (s.p[me]) paintWallet(...s.p[me].slice(13, 19));
+    paintAugs(s.p[me]);
+    const mine = s.p[me] && s.p[me][10]; $('augLeft').textContent = s.pause + '초';
+    $('pause').hidden = !s.pause || !!mine; $('pause').textContent = `전투 정지: ${s.wait}명이 증강을 고르는 중 (${s.pause}초)`;
+    if (s.p[me]) paintWallet(...s.p[me].slice(13, 19));
     for (const e of s.e) if (e[0] === 'b' && e[1] !== me && s.p[e[1]][1] === team) feed(`${s.p[e[1]][0]}: ${UNITS[e[2]].word} 출격`);
+    for (const e of s.e) if (e[0] === 'k') {
+      const won = e[1] !== team, n = Sim.STRUCTS[e[2]].name; if (won) sfx.elite(); else sfx.castle();
+      $('banner').textContent = won ? `적 ${n} 파괴!` : `우리 ${n} 함락`; bannerUntil = performance.now() + 2200;
+    }
     for (const e of s.e) if (e[0] === 'g') feed(`${e[1] === me ? '내' : s.p[e[1]][0]} 증강: ${AUGS[e[2]].word}`, e[1] === me ? 'elite' : '');
-    if (!hot && s.time > Sim.SUDDEN) { hot = true; $('clock').className = 'hot'; $('banner').textContent = '총공격!'; bannerUntil = performance.now() + 2200; feed('성의 방어가 멈추고 성이 받는 피해가 커집니다', 'elite'); }
+    if (!hot && s.time > Sim.SUDDEN) { hot = true; $('clock').className = 'hot'; $('banner').textContent = '총공격!'; bannerUntil = performance.now() + 2200; feed('주둔군이 사격을 멈추고 건물이 받는 피해가 커집니다', 'elite'); }
     if (s.over) finish(s);
   }
   function finish(s) {
     const w = s.over.winner, win = w === team;
     $('verdict').textContent = w < 0 ? '무승부' : win ? '승리!' : '패배'; $('verdict').className = w < 0 ? '' : win ? 'win' : 'lose';
-    $('why').textContent = s.over.why === 'time' ? '제한 시간이 끝나 남은 성 체력으로 승부를 갈랐습니다.' : win ? '상대 성을 무너뜨렸습니다.' : '우리 성이 무너졌습니다.';
+    $('why').textContent = s.over.why === 'time' ? '제한 시간이 끝나 남은 건물로 승부를 갈랐습니다.' : win ? '상대 성을 무너뜨렸습니다.' : '우리 성이 무너졌습니다.';
     $('score').replaceChildren(...s.p.map((p, i) => ({ p, i })).sort((a, b) => a.p[1] - b.p[1] || b.p[3] - a.p[3]).map(({ p, i }) => {
       const tr = document.createElement('tr'); tr.className = (p[1] ? 'red' : '') + (i === me ? ' me' : '');
       for (const v of [p[0] + (p[2] ? ' (컴퓨터)' : ''), p[3], p[4], p[5], p[6]]) { const td = document.createElement('td'); td.textContent = typeof v === 'number' ? v.toLocaleString() : v; tr.append(td); }
@@ -250,7 +265,7 @@
   }
   function demo() { // 첫 화면 뒤에서 컴퓨터끼리 싸운다
     local = { game: new Sim.Game([...Array(4)].map((_, i) => ({ team: i % 2, bot: 'hard' })), 2), acc: 0, demo: true };
-    for (let i = 0; i < 700; i++) local.game.step(0.05);
+    for (let i = 0; i < 900; i++) local.game.step(0.05);
     local.game.events = []; view.reset(0, -1); view.mode = 'front';
   }
   function home() { leaveRoom(); online = false; demo(); show('home'); }

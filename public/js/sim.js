@@ -43,18 +43,18 @@
   }
 
   // ---------- 유닛 ----------
-  // gold/stone/big: 부르는 데 드는 골드/소환석/큰 소환석, castle: 성에 주는 피해 배율, splash: 광역 반경
+  // gold/stone/big: 부르는 데 드는 골드/소환석/큰 소환석, castle: 건물에 주는 피해 배율, splash: 광역 반경
   const UNITS = [
     { id: 'soldier', word: '병사', role: '기본 보병', hp: 145, dmg: 15, cd: 0.9, range: 14, speed: 88, r: 15 },
     { id: 'archer', word: '궁수', role: '원거리', hp: 76, dmg: 16, cd: 1.25, range: 190, speed: 82, r: 14, shot: 'arrow' },
-    { id: 'shield', word: '방패병', gold: 5, role: '단단한 방어', hp: 360, dmg: 14, cd: 1.1, range: 15, speed: 72, r: 18 },
+    { id: 'shield', word: '방패병', gold: 5, role: '단단한 방어', hp: 450, dmg: 14, cd: 1.1, range: 15, speed: 72, r: 18 },
     { id: 'mage', word: '불꽃 마법사', gold: 15, role: '광역 마법', hp: 240, dmg: 49, cd: 1.6, range: 210, speed: 74, r: 15, shot: 'fire', splash: 62 },
-    { id: 'cavalry', word: '돌격 기마병', gold: 20, stone: 1, role: '빠른 돌파', hp: 440, dmg: 45, cd: 0.95, range: 22, speed: 150, r: 24 },
+    { id: 'cavalry', word: '돌격 기마병', gold: 20, stone: 1, role: '빠른 돌파', hp: 510, dmg: 51, cd: 0.95, range: 22, speed: 150, r: 24 },
     { id: 'healer', word: '치유의 성직자', gold: 25, stone: 2, role: '아군 회복', hp: 540, dmg: 33, cd: 1.0, range: 170, speed: 78, r: 15, shot: 'holy', heal: 62 },
-    { id: 'berserker', word: '넓적도끼 광전사', gold: 25, stone: 2, role: '주변 휩쓸기', hp: 640, dmg: 55, cd: 1.0, range: 22, speed: 98, r: 20, splash: 46 },
-    { id: 'catapult', word: '성벽을 부수는 투석기', gold: 35, stone: 3, role: '성 공격 3배', hp: 640, dmg: 122, cd: 3.2, range: 330, speed: 50, r: 27, shot: 'rock', splash: 50, castle: 3 },
-    { id: 'wolf', word: '핏빛 발톱을 번뜩이는 늑대인간', gold: 70, big: 1, role: '초고속 공격', hp: 740, dmg: 47, cd: 0.5, range: 20, speed: 135, r: 23, castle: 1.2 },
-    { id: 'blade', word: '번개처럼 꿰뚫는 흑철의 마검사', gold: 120, big: 2, role: '번개 광역', hp: 1220, dmg: 84, cd: 0.9, range: 120, speed: 100, r: 20, shot: 'bolt', splash: 38, castle: 1.2 },
+    { id: 'berserker', word: '넓적도끼 광전사', gold: 25, stone: 2, role: '주변 휩쓸기', hp: 700, dmg: 59, cd: 1.0, range: 22, speed: 98, r: 20, splash: 46 },
+    { id: 'catapult', word: '성벽을 부수는 투석기', gold: 35, stone: 3, role: '건물 공격 3배', hp: 620, dmg: 118, cd: 3.2, range: 330, speed: 50, r: 27, shot: 'rock', splash: 50, castle: 3 },
+    { id: 'wolf', word: '핏빛 발톱을 번뜩이는 늑대인간', gold: 70, big: 1, role: '초고속 공격', hp: 980, dmg: 57, cd: 0.5, range: 20, speed: 135, r: 23, castle: 1.2 },
+    { id: 'blade', word: '번개처럼 꿰뚫는 흑철의 마검사', gold: 120, big: 2, role: '번개 광역', hp: 1350, dmg: 90, cd: 0.9, range: 120, speed: 100, r: 20, shot: 'bolt', splash: 38, castle: 1.2 },
     { id: 'golem', word: '긴 잠에서 깨어나 땅을 뒤흔드는 고대 골렘', gold: 200, big: 3, role: '초대형 방벽', hp: 3600, dmg: 168, cd: 1.7, range: 32, speed: 52, r: 40, splash: 55, castle: 1.6 },
     { id: 'dragon', word: '붉은 하늘을 찢고 내려온 불멸의 화염 드래곤', gold: 300, big: 4, role: '최강의 화염', hp: 4300, dmg: 250, cd: 1.35, range: 180, speed: 92, r: 42, shot: 'breath', splash: 78, castle: 1.3 }
   ];
@@ -95,28 +95,34 @@
     { id: 'sniper', word: '꿰뚫는 명사수', desc: '원거리 유닛 사거리 +15%, 공격력 +10%', only: far, mod: { range: 1.15, dmg: 1.1 } },
     { id: 'leech', word: '흡혈의 이빨', desc: '적에게 준 피해의 15%만큼 체력 회복', leech: 0.15 },
     { id: 'blast', word: '최후의 폭발', desc: '내 유닛이 죽을 때 폭발해 주변 적에게 피해', blast: 1 },
-    { id: 'siege', word: '성벽 파괴자', desc: '성에 주는 피해 2배, 내 유닛 공격력 +8%', siege: 2, mod: { dmg: 1.08 } },
+    { id: 'siege', word: '성벽 파괴자', desc: '건물에 주는 피해 2배, 내 유닛 공격력 +8%', siege: 2, mod: { dmg: 1.08 } },
     { id: 'drill', word: '정예 훈련', desc: '정예가 10번이 아니라 5번 연속마다 나옴', elite: 5 },
     { id: 'focus', word: '흔들림 없는 집중', desc: '오타가 나도 연속 기록이 끊기지 않고, 내 유닛 공격력 +12%', focus: true, mod: { dmg: 1.12 } },
-    { id: 'repair', word: '성벽 긴급 보수', desc: '우리 성 체력 30% 즉시 회복, 내 유닛 체력 +10%', repair: 0.3, mod: { hp: 1.1 } },
-    { id: 'guard', word: '철벽 수비대', desc: '우리 성의 화살 피해 +100%, 성 체력 8% 회복', guard: 1, repair: 0.08 },
+    { id: 'repair', word: '성벽 긴급 보수', desc: '남아 있는 우리 건물 체력 +25%, 내 유닛 체력 +10%', repair: 0.25, mod: { hp: 1.1 } },
+    { id: 'guard', word: '철벽 수비대', desc: '우리 주둔군 공격력 +60%, 남아 있는 건물 체력 +15%', guard: 0.6, repair: 0.15 },
     { id: 'regen', word: '재생의 숨결', desc: '내 유닛이 매초 체력 1% 회복', regen: 0.01 }
   ];
   AUGS.forEach((a, i) => { a.index = i; a.keys = keys(a.word); });
-  const AUG_TIMES = [15, 75, 150, 240]; // 증강이 나오는 시각(초)
-  const AUG_WAIT = 25;                  // 이 시간 안에 안 고르면 자동 선택
+  const AUG_WAIT = 30; // 증강 선택 시간(초). 다 고를 때까지 전투가 멈추고, 못 고르면 무작위로 정해진다
 
   const WORLD = { w: 3000, h: 1800 };
   const CASTLES = [{ x: 380, y: 400 }, { x: 2620, y: 1400 }]; // 11시, 5시
   const CASTLE_R = 105;
+  // 부수는 순서대로. at: 자기 성에서 떨어진 거리, dmg: 주둔군 공격력(병사 체력 145), range: 주둔군 사거리
+  const STRUCTS = [
+    { id: 'wall', name: '방벽', at: 820, r: 22, hp: 900, dmg: 75, cd: 2.6, range: 200, shot: 'arrow' },      // 병사 두 방
+    { id: 'outpost', name: '전진기지', at: 440, r: 70, hp: 1300, dmg: 150, cd: 3.2, range: 200, shot: 'arrow' }, // 병사 한 방
+    { id: 'castle', name: '성', at: 0, r: CASTLE_R, hp: 1800, dmg: 150, cd: 4, range: 230, shot: 'fire', splash: 90 } // 한 방, 광역
+  ];
+  const WALL_HALF = 210; // 방벽 길이의 절반
   const DX = CASTLES[1].x - CASTLES[0].x, DY = CASTLES[1].y - CASTLES[0].y;
   const LEN = Math.hypot(DX, DY), UX = DX / LEN, UY = DY / LEN;
 
   const CAP = 30;             // 한 팀이 동시에 거느릴 수 있는 유닛 수
   const FREE_CAP = 10;        // 그중 무료 유닛(병사+궁수)의 한도
   const ELITE_EVERY = 10;     // 연속 성공 10번마다 정예
-  const SUDDEN = 300;         // 총공격 시작(초)
-  const LIMIT = 600;          // 제한 시간(초)
+  const SUDDEN = 480;         // 총공격 시작(초)
+  const LIMIT = 900;          // 제한 시간(초)
   const DIFF = {
     easy: { name: '쉬움', cpm: 90, err: 0.12, think: [1.2, 2.6] },
     normal: { name: '보통', cpm: 190, err: 0.08, think: [0.7, 1.5] },
@@ -127,6 +133,19 @@
 
   const rnd = (a, b) => a + Math.random() * (b - a);
   const progress = (x, y) => (x - CASTLES[0].x) * UX + (y - CASTLES[0].y) * UY;
+  const sideOf = (x, y) => -(x - CASTLES[0].x) * UY + (y - CASTLES[0].y) * UX;
+  const ahead = (team, x, y) => (team ? LEN - progress(x, y) : progress(x, y)); // 자기 성에서 나아간 거리
+  // 점에서 건물 겉면까지의 거리. 방벽은 길을 가로막는 긴 벽이다.
+  function reach(st, x, y) {
+    if (st.id !== 'wall') return Math.hypot(st.x - x, st.y - y) - st.r;
+    return Math.hypot(progress(x, y) - progress(st.x, st.y), Math.max(0, Math.abs(sideOf(x, y)) - WALL_HALF)) - st.r;
+  }
+  // 건물을 칠 때 겨누는 곳
+  function aim(st, x, y, dir) {
+    if (st.id !== 'wall') return [st.x - UX * dir * st.r * 0.6, st.y - UY * dir * st.r * 0.6];
+    const k = Math.max(-WALL_HALF, Math.min(WALL_HALF, sideOf(x, y)));
+    return [st.x - UY * k, st.y + UX * k];
+  }
 
   // 골드, 소환석, 유닛 수는 팀이 함께 쓴다. player.gold 등은 팀 값을 가리킨다.
   const SHARED = ['gold', 'stone', 'big', 'count', 'free'];
@@ -142,14 +161,17 @@
       this.events = [];
       this.over = null;
       this.guard = [1, 1];
-      this.round = 0;
-      this.maxHp = 3200 + 2400 * (size - 1);
-      this.castles = [0, 1].map(team => ({ team, castle: true, x: CASTLES[team].x, y: CASTLES[team].y, r: CASTLE_R, hp: this.maxHp, cool: 0 }));
+      this.pickLeft = 0;
+      this.hits = 1 + 0.6 * (size - 1); // 인원이 많을수록 건물이 단단하다
+      this.structs = [0, 1].map(team => STRUCTS.map((d, i) => {
+        const p = team ? LEN - d.at : d.at, hp = Math.round(d.hp * this.hits);
+        return { ...d, i, team, castle: true, x: CASTLES[0].x + UX * p, y: CASTLES[0].y + UY * p, hp, max: hp, cool: 0 };
+      }));
       let b = Math.floor(Math.random() * BOT_NAMES.length);
       this.players = players.map((p, i) => ({
         index: i, name: p.name || BOT_NAMES[b++ % BOT_NAMES.length], team: p.team, bot: p.bot || null,
         strokes: 0, summons: 0, kills: 0, misses: 0, combo: 0, best: 0,
-        budget: 90, budgetAt: 0, plan: null, goal: null, own: { gold: 0, stone: 0, big: 0 }, charged: false, augs: [], offer: null, offerEnd: 0, botPick: 0
+        budget: 90, budgetAt: 0, plan: null, goal: null, own: { gold: 0, stone: 0, big: 0 }, charged: false, augs: [], offer: null, owed: 1, botPick: 0
       }));
       this.teams = [0, 1].map(() => ({ gold: 0, stone: 0, big: 0, count: 0, free: 0 }));
       for (const p of this.players) for (const k of SHARED) {
@@ -158,19 +180,34 @@
       }
     }
 
-    // 이번 차례의 증강 3장을 모두에게 나눠 준다
+    // 지금 공격받을 수 있는 건물: 방벽 → 전진기지 → 성
+    front(team) { return this.structs[team].find(q => q.hp > 0) || this.structs[team][2]; }
+
+    // 받을 증강이 있는 사람 모두에게 3장씩 보여 준다. 고르는 동안 전투는 멈춘다.
     offerAugs() {
-      this.round++;
+      this.pickLeft = AUG_WAIT;
       for (const p of this.players) {
+        if (!p.owed) continue;
+        p.owed--;
         const pool = AUGS.filter(a => !p.augs.includes(a)), out = [];
         while (out.length < 3 && pool.length) out.push(pool.splice(Math.floor(Math.random() * pool.length), 1)[0]);
-        p.offer = out; p.offerEnd = this.time + AUG_WAIT; p.botPick = this.time + rnd(2, 6);
+        p.offer = out; p.botPick = AUG_WAIT - rnd(1, 3);
       }
+    }
+    // 아직 고르는 사람이 있으면 true (전투 정지)
+    picking(dt) {
+      if (!this.players.some(p => p.offer)) {
+        if (!this.players.some(p => p.owed)) return false;
+        this.offerAugs();
+      }
+      this.pickLeft -= dt;
+      for (const p of this.players) if (p.offer && this.pickLeft <= (p.bot ? p.botPick : 0)) this.pickAug(p, p.offer[Math.floor(Math.random() * p.offer.length)]);
+      return true;
     }
     pickAug(p, a) {
       p.offer = null; p.augs.push(a);
       this.events.push(['g', p.index, a.index]);
-      if (a.repair) { const c = this.castles[p.team]; c.hp = Math.min(this.maxHp, c.hp + this.maxHp * a.repair); }
+      if (a.repair) for (const q of this.structs[p.team]) if (q.hp > 0) { q.hp *= 1 + a.repair; q.max = Math.round(q.max * (1 + a.repair)); }
       if (a.guard) this.guard[p.team] += a.guard;
       for (const u of this.units) if (u.owner === p.index && u.hp > 0) this.refresh(u);
     }
@@ -197,6 +234,7 @@
       if (!p || this.over) return { ok: false, reason: 'over' };
       const typed = keys(text).replace(/ $/, ''), aug = p.offer && p.offer.find(a => a.keys === typed);
       if (aug) { this.pickAug(p, aug); return { ok: true, aug: aug.index, combo: p.combo }; }
+      if (this.players.some(q => q.offer)) return { ok: false, reason: 'pause', mine: !!p.offer, combo: p.combo };
       const u = BY_KEYS.get(typed), item = ITEM_KEYS.get(typed);
       if (!u && !item) {
         if (!p.augs.some(a => a.focus)) p.combo = 0;
@@ -248,8 +286,12 @@
     hurt(target, amount, owner, castleMul) {
       if (target.hp <= 0 || this.over) return;
       if (target.castle) {
+        if (target !== this.front(target.team)) return;
         target.hp = Math.max(0, target.hp - amount * (castleMul || 1) * (this.time > SUDDEN ? 1.6 : 1));
-        if (target.hp <= 0) this.finish(1 - target.team, 'castle');
+        if (target.hp > 0) return;
+        if (target.id === 'castle') return this.finish(1 - target.team, 'castle');
+        this.events.push(['k', target.team, target.i]);
+        for (const p of this.players) if (p.team !== target.team) p.owed++; // 부순 팀이 증강을 고른다
         return;
       }
       target.hp -= amount;
@@ -271,21 +313,21 @@
     }
 
     // 도착 지점에 피해를 준다. 광역이면 중심은 100%, 나머지는 50%.
-    impact(team, owner, target, x, y, dmg, splash, castleMul, from) {
+    impact(team, owner, target, x, y, dmg, splash, castleMul, from, full) {
       if (target.hp > 0) this.hurt(target, dmg, owner, castleMul);
       if (from && from.leech && from.hp > 0) from.hp = Math.min(from.maxHp, from.hp + dmg * from.leech);
       if (!splash) return;
       for (const e of this.units) {
         if (e.team === team || e === target || e.hp <= 0) continue;
         const dx = e.x - x, dy = e.y - y, R = splash + e.r;
-        if (dx * dx + dy * dy < R * R) this.hurt(e, dmg * 0.5, owner);
+        if (dx * dx + dy * dy < R * R) this.hurt(e, full ? dmg : dmg * 0.5, owner);
       }
     }
 
     attack(a, t) {
       const u = a.u;
       a.cool = a.cd * rnd(0.93, 1.07);
-      const x = t.castle ? t.x - UX * a.dir * CASTLE_R * 0.6 : t.x, y = t.castle ? t.y - UY * a.dir * CASTLE_R * 0.6 : t.y;
+      const [x, y] = t.castle ? aim(t, a.x, a.y, a.dir) : [t.x, t.y];
       this.events.push(['a', a.id]);
       if (u.shot) {
         const speed = u.shot === 'bolt' ? 3000 : u.shot === 'rock' ? 330 : u.shot === 'arrow' ? 620 : 480;
@@ -299,14 +341,10 @@
     }
 
     step(dt) {
-      if (this.over) return;
+      if (this.over || this.picking(dt)) return;
       this.time += dt;
       const units = this.units;
-      if (this.time >= AUG_TIMES[this.round]) this.offerAugs();
-      for (const p of this.players) {
-        if (p.offer && this.time >= (p.bot ? Math.min(p.botPick, p.offerEnd) : p.offerEnd)) this.pickAug(p, p.offer[Math.floor(Math.random() * p.offer.length)]);
-        if (p.bot) this.think(p, dt);
-      }
+      for (const p of this.players) if (p.bot) this.think(p, dt);
 
       // 날아가던 공격 도착
       if (this.pending.length) {
@@ -315,7 +353,7 @@
           this.pending = this.pending.filter(q => q.at > this.time);
           for (const q of due) {
             const alive = q.t.hp > 0 && !q.t.castle;
-            this.impact(q.team, q.owner, q.t, alive ? q.t.x : q.x, alive ? q.t.y : q.y, q.dmg, q.splash, q.castle, q.from);
+            this.impact(q.team, q.owner, q.t, alive ? q.t.x : q.x, alive ? q.t.y : q.y, q.dmg, q.splash, q.castle, q.from, q.full);
           }
         }
       }
@@ -324,7 +362,7 @@
         if (a.hp <= 0) continue;
         a.cool -= dt; a.look -= dt;
         if (a.regen) a.hp = Math.min(a.maxHp, a.hp + a.maxHp * a.regen * dt);
-        const enemyCastle = this.castles[1 - a.team];
+        const goal = this.front(1 - a.team), walled = goal.id === 'wall' ? LEN - goal.at : Infinity;
         if (a.look <= 0 || (a.target && a.target.hp <= 0)) {
           a.look = 0.3;
           a.target = null;
@@ -332,11 +370,12 @@
           for (const e of units) {
             if (e.team === a.team || e.hp <= 0) continue;
             const d = Math.hypot(e.x - a.x, e.y - a.y) - e.r;
+            if (d > a.range + a.r && ahead(a.team, e.x, e.y) > walled) continue; // 방벽 너머라 닿지 않는다
             if (d < best) { best = d; a.target = e; }
           }
-          const dc = Math.hypot(enemyCastle.x - a.x, enemyCastle.y - a.y) - CASTLE_R;
-          // 투석기는 사거리에 성이 들어오면 성을 먼저 친다
-          if (dc < best || (a.u.id === 'catapult' && dc < a.range)) a.target = enemyCastle;
+          const dc = reach(goal, a.x, a.y);
+          // 투석기는 사거리에 건물이 들어오면 건물을 먼저 친다
+          if (dc < best || (a.u.id === 'catapult' && dc < a.range)) a.target = goal;
         }
         if (a.u.heal && a.cool <= 0) {
           let worst = 0.98, who = null;
@@ -354,17 +393,18 @@
         const t = a.target;
         let gx, gy;
         if (t) {
-          const dx = t.x - a.x, dy = t.y - a.y, d = Math.hypot(dx, dy) || 1;
-          if (d - t.r - a.r <= a.range) {
+          const [tx, ty] = t.castle ? aim(t, a.x, a.y, a.dir) : [t.x, t.y];
+          const dx = tx - a.x, dy = ty - a.y, d = Math.hypot(dx, dy) || 1;
+          if ((t.castle ? reach(t, a.x, a.y) : d - t.r) - a.r <= a.range) {
             if (a.cool <= 0) this.attack(a, t);
             continue;
           }
           gx = dx / d; gy = dy / d;
         } else {
           // 길 방향으로 전진하면서 자기 줄을 찾아간다
-          const side = -(a.x - CASTLES[0].x) * UY + (a.y - CASTLES[0].y) * UX;
-          const left = a.team ? progress(a.x, a.y) : LEN - progress(a.x, a.y);
-          const want = a.lane * Math.min(1, left / 500), fix = Math.max(-0.5, Math.min(0.5, (want - side) / 120));
+          const side = sideOf(a.x, a.y);
+          const left = goal.id === 'wall' ? 500 : LEN - goal.at - ahead(a.team, a.x, a.y);
+          const want = a.lane * Math.max(0, Math.min(1, left / 500)), fix = Math.max(-0.5, Math.min(0.5, (want - side) / 120));
           gx = UX * a.dir - UY * fix; gy = UY * a.dir + UX * fix;
           const g = Math.hypot(gx, gy); gx /= g; gy /= g;
         }
@@ -387,26 +427,35 @@
         }
       }
 
-      // 성의 방어 사격. 총공격 시간에는 멈춘다.
-      if (this.time < SUDDEN) for (const c of this.castles) {
+      // 적 방벽이 서 있으면 아무도 지나가지 못한다
+      for (const a of units) {
+        if (this.structs[1 - a.team][0].hp <= 0) continue;
+        const over = ahead(a.team, a.x, a.y) - (LEN - STRUCTS[0].at - STRUCTS[0].r - a.r * 0.5);
+        if (over > 0) { a.x -= UX * a.dir * over; a.y -= UY * a.dir * over; }
+      }
+
+      // 방벽, 전진기지, 성의 주둔군 사격. 총공격 시간에는 멈춘다.
+      if (this.time < SUDDEN) for (const c of this.structs.flat()) {
         c.cool -= dt;
-        if (c.cool > 0) continue;
-        let best = 400, t = null;
+        if (c.hp <= 0 || c.cool > 0) continue;
+        let best = c.range, t = null;
         for (const e of units) {
           if (e.team === c.team || e.hp <= 0) continue;
-          const d = Math.hypot(e.x - c.x, e.y - c.y);
+          const d = reach(c, e.x, e.y);
           if (d < best) { best = d; t = e; }
         }
         if (!t) continue;
-        c.cool = 0.8 / this.size;
-        this.events.push(['s', 'arrow', c.x, c.y - 120, Math.round(t.x), Math.round(t.y), 0.3, 0]);
-        this.pending.push({ at: this.time + 0.3, team: c.team, owner: -1, t, x: t.x, y: t.y, dmg: 26 * this.guard[c.team] });
+        c.cool = c.cd / (1 + 0.3 * (this.size - 1));
+        const from = c.id === 'wall' ? aim(c, t.x, t.y) : [c.x, c.y];
+        this.events.push(['s', c.shot, Math.round(from[0]), Math.round(from[1] - (c.id === 'castle' ? 120 : 50)), Math.round(t.x), Math.round(t.y), 0.3, c.splash || 0]);
+        this.pending.push({ at: this.time + 0.3, team: c.team, owner: -1, t, x: t.x, y: t.y, dmg: c.dmg * this.guard[c.team], splash: c.splash, full: true });
       }
 
       this.units = units.filter(u => u.hp > 0);
       if (!this.over && this.time >= LIMIT) {
-        const [a, b] = this.castles;
-        this.finish(Math.abs(a.hp - b.hp) < 1 ? -1 : a.hp > b.hp ? 0 : 1, 'time');
+        // 남은 건물 수, 같으면 남은 체력 비율로 가린다
+        const [a, b] = this.structs.map(t => t.reduce((n, q) => n + (q.hp > 0 ? 10 + q.hp / q.max : 0), 0));
+        this.finish(Math.abs(a - b) < 0.001 ? -1 : a > b ? 0 : 1, 'time');
       }
     }
 
@@ -421,8 +470,8 @@
         const room = p.free < this.freeCap(p.index) - (human ? 4 : 0);
         const pool = UNITS.filter(u => u.strokes <= reach && (u.gold || room));
         const hard = p.bot === 'hard' || p.bot === 'hell';
-        // 적이 성 가까이 오면 빨리 나오는 유닛을 고른다
-        const danger = this.units.some(e => e.team !== p.team && Math.hypot(e.x - CASTLES[p.team].x, e.y - CASTLES[p.team].y) < 650);
+        // 적이 지키는 건물 가까이 오면 빨리 나오는 유닛을 고른다
+        const danger = this.units.some(e => e.team !== p.team && ahead(p.team, e.x, e.y) < this.front(p.team).at + 200);
         const w = pool.map(u => (danger ? 1 / (1 + (u.gold || 0)) : u.gold ? 1 : 1.6) * (u.id === 'healer' ? 0.5 : 1) * (u.id === 'catapult' && this.time < 40 ? 0.3 : 1));
         let r = Math.random() * w.reduce((s, v) => s + v, 0), i = 0;
         while (i < pool.length - 1 && (r -= w[i]) > 0) i++;
@@ -443,9 +492,10 @@
     snapshot() {
       const s = {
         time: +this.time.toFixed(1),
-        hp: this.castles.map(c => Math.ceil(c.hp)), max: this.maxHp,
+        st: this.structs.map(t => t.flatMap(q => [Math.ceil(q.hp), q.max])),
+        pause: this.players.some(p => p.offer) ? Math.max(1, Math.ceil(this.pickLeft)) : 0, wait: this.players.filter(p => p.offer).length,
         u: this.units.map(a => [a.id, a.u.index, a.team, a.owner, Math.round(a.x), Math.round(a.y), Math.max(1, Math.round(a.hp / a.maxHp * 100)), a.elite ? 1 : 0, a.target && a.target.x < a.x ? -1 : a.target ? 1 : a.dir]),
-        p: this.players.map(p => [p.name, p.team, p.bot ? 1 : 0, p.strokes, p.summons, p.kills, p.best, p.count, p.misses, p.augs.map(a => a.index), p.offer ? p.offer.map(a => a.index) : 0, p.offer ? Math.max(0, Math.ceil(p.offerEnd - this.time)) : 0, this.cap(p.index), p.gold, p.stone, p.big, p.charged ? 1 : 0, p.free, this.freeCap(p.index)]),
+        p: this.players.map(p => [p.name, p.team, p.bot ? 1 : 0, p.strokes, p.summons, p.kills, p.best, p.count, p.misses, p.augs.map(a => a.index), p.offer ? p.offer.map(a => a.index) : 0, p.owed, this.cap(p.index), p.gold, p.stone, p.big, p.charged ? 1 : 0, p.free, this.freeCap(p.index)]),
         e: this.events, over: this.over
       };
       this.events = [];
@@ -453,5 +503,5 @@
     }
   }
 
-  return { Game, UNITS, ITEMS, nextWord, AUGS, AUG_WAIT, WORLD, CASTLES, CASTLE_R, LEN, UX, UY, CAP, ELITE_EVERY, SUDDEN, LIMIT, FREE_CAP, DIFF, keys, strokes, jamo, progress };
+  return { Game, UNITS, ITEMS, nextWord, AUGS, AUG_WAIT, WORLD, CASTLES, CASTLE_R, STRUCTS, WALL_HALF, LEN, UX, UY, CAP, ELITE_EVERY, SUDDEN, LIMIT, FREE_CAP, DIFF, keys, strokes, jamo, progress };
 });
