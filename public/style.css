@@ -91,6 +91,13 @@ tr.me { font-weight: 700; }
 #pause { position: absolute; left: 50%; top: 84px; transform: translateX(-50%); background: var(--gold); font-weight: 700; border-radius: 10px; padding: 8px 18px; white-space: nowrap; }
 #augs:not([hidden]) ~ #banner { top: 78%; }
 #dark { position: absolute; left: 50%; top: 84px; transform: translateX(-50%); background: #2a1848; color: #e6d8ff; font-weight: 700; border-radius: 10px; padding: 8px 18px; white-space: nowrap; }
+#status { position: absolute; left: 50%; top: 130px; transform: translateX(-50%); display: flex; flex-direction: column; align-items: center; gap: 8px; width: min(640px, calc(100% - 24px)); pointer-events: none; }
+#song { background: #2a1848; color: #ffe58a; font-weight: 700; border-radius: 10px; padding: 8px 18px; }
+#bomb { background: var(--red); color: #fff; border-radius: 14px; padding: 10px 22px 14px; text-align: center; }
+#bomb p { font-size: 15px; font-weight: 700; } #bombLeft { font: 400 26px/1.2 'Black Han Sans', 'Malgun Gothic', sans-serif; font-variant-numeric: tabular-nums; }
+#bombText { font: 400 30px/1.3 'Black Han Sans', 'Malgun Gothic', sans-serif; color: #ffc9bf; } #bombText mark { background: none; color: #fff; }
+#song[hidden], #bomb[hidden], #items li[hidden] { display: none; }
+#console.mob #cards li, #console.mob #items li:not(.extra) { opacity: .3; }
 /* 주문 */
 #console, #lists { position: relative; }
 #spells, #chant { position: absolute; inset: 0; background: #2a1848; color: #e6d8ff; border-radius: 12px; padding: 14px 18px; display: flex; flex-direction: column; gap: 12px; }
@@ -123,6 +130,7 @@ td.augs { white-space: normal; font-size: 13px; font-weight: 400; min-width: 130
 #typing { display: flex; gap: 20px; align-items: center; margin-bottom: 10px; }
 #type { flex: 1; min-width: 0; height: 52px; border: 3px solid var(--capEdge); border-radius: 12px; background: #fff; padding: 0 18px; font-size: 24px; font-weight: 700; outline: none; }
 #type::placeholder { font-weight: 400; color: #8b988f; }
+#type:disabled { background: #cfd6ca; color: var(--soft); opacity: 1; cursor: not-allowed; }
 #type:focus { border-color: var(--gold); }
 #type.bad { border-color: #ff6a54; color: var(--red); }
 #type.shake { animation: shake .25s; }
@@ -165,6 +173,7 @@ body[data-team="1"] #cards .w mark { color: var(--red); }
   #cards { grid-template-columns: 1fr; grid-template-rows: none; grid-auto-flow: row; grid-auto-rows: 32px; max-height: 150px; overflow: auto; } #cards li:nth-child(n+10) { grid-column: auto; }
   #spells { padding: 8px 10px; gap: 6px; } #spells p { font-size: 13px; } #spellCards { gap: 6px; } #spellCards strong { font-size: 22px; } #spellCards span { font-size: 12px; } #chantText { font-size: 17px; line-height: 1.5; } #cards canvas { width: 28px; height: 28px; }
   #banner { font-size: 46px; }
+  #status { top: 154px; } #bombText { font-size: 21px; }
   #augs, #pause, #dark { top: 112px; } #augCards { gap: 6px; padding: 6px; } #augCards strong { font-size: 17px; } #augCards span { font-size: 12px; } #myAugs { display: none !important; }
 }
 @media (max-height: 640px) { #cards { grid-template-rows: repeat(5, 26px); gap: 4px 8px; } #cards canvas { width: 26px; height: 26px; } #type { height: 42px; } }

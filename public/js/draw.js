@@ -273,11 +273,11 @@
     }
     snap(s) {
       const seen = new Set();
-      for (const [id, k, team, owner, x, y, hp, elite, dir] of s.u) {
-        seen.add(id);
+      for (let [id, k, team, owner, x, y, hp, elite, dir] of s.u) {
+        seen.add(id); const hero = elite & 2, fake = elite & 4; elite &= 1;
         let u = this.units.get(id);
-        if (!u) { u = { id, k, team, owner, x, y, elite, walk: Math.random() * 9, atk: 0, born: 0, seed: Math.random() }; this.units.set(id, u); }
-        u.tx = x; u.ty = y; u.hp = hp; u.dir = dir;
+        if (!u) { u = { id, k, team, owner, x, y, elite, hero, fake, walk: Math.random() * 9, atk: 0, born: 0, seed: Math.random() }; this.units.set(id, u); }
+        u.tx = x; u.ty = y; u.hp = hp; u.dir = dir; u.team = team; u.owner = owner; // 편이 바뀔 수 있다
       }
       for (const id of this.units.keys()) if (!seen.has(id)) this.units.delete(id);
       s.st.forEach((t, i) => { for (let k = 0; k < 3; k++) { const f = t[k * 2] / t[k * 2 + 1]; if (f < this.hp[i][k] - 0.0001) this.shake[i][k] = Math.min(1, this.shake[i][k] + 0.35); this.hp[i][k] = f; } });
@@ -288,6 +288,7 @@
         else if (e[0] === 's') this.fx.push({ k: e[1], x: e[2], y: e[3], x2: e[4], y2: e[5], t: 0, d: e[6], r: e[7] });
         else if (e[0] === 'x') this.fx.push({ k: 'dust', x: e[1], y: e[2], r: e[3], t: 0, d: 0.45 });
         else if (e[0] === 'k') { const q = spot(e[1], e[2]); for (const m of e[2] ? [0] : [-150, 0, 150]) this.fx.push({ k: 'dust', x: q.x - UY * m, y: q.y + UX * m, r: 130, t: 0, d: 0.8 }); }
+        else if (e[0] === 'v') for (let i = 0; i < 3; i++) this.fx.push({ k: 'heal', x: e[1] + (i - 1) * 24, y: e[2], t: 0, d: 0.9 });
         else if (e[0] === 'h') this.fx.push({ k: 'heal', x: e[1], y: e[2], t: 0, d: 0.7 });
         else if (e[0] === 'd') this.dead.push({ k: e[1], team: e[2], x: e[3], y: e[4], t: 0 });
       }
@@ -368,13 +369,15 @@
       if (this.mini) this.minimap(W, H);
     }
     unit(c, u) {
-      const U = UNITS[u.k], s = (u.elite ? 1.25 : 1) * Math.min(1, 0.3 + u.born * 4);
+      const U = UNITS[u.k], s = (u.hero ? 2.4 : u.elite ? 1.25 : 1) * Math.min(1, 0.3 + u.born * 4);
       c.save(); c.translate(u.x, u.y);
+      if (u.fake && u.team === this.team) c.globalAlpha = 0.5; // 가짜는 우리 편에게만 흐리게 보인다
+      if (u.hero) { c.fillStyle = 'rgba(255,214,64,.6)'; c.beginPath(); c.ellipse(0, 0, 70, 30, 0, 0, TAU); c.fill(); }
       c.fillStyle = 'rgba(30,50,20,.28)'; c.beginPath(); c.ellipse(0, 0, U.r * 1.25 * s, U.r * 0.5 * s, 0, 0, TAU); c.fill();
       if (u.owner === this.me) { c.strokeStyle = '#fff'; c.lineWidth = 3; c.beginPath(); c.ellipse(0, 0, U.r * 1.4 * s, U.r * 0.6 * s, 0, 0, TAU); c.stroke(); }
       if (u.elite) { c.fillStyle = 'rgba(255,214,64,.55)'; c.beginPath(); c.ellipse(0, 0, U.r * 1.7, U.r * 0.75, 0, 0, TAU); c.fill(); }
       c.save(); c.scale(s * u.dir, s); ART[U.id](c, TEAM[u.team], u.walk, u.atk); c.restore();
-      if (u.hp < 100 || u.elite) {
+      if (u.hp < 100 || u.elite || u.hero) {
         const top = { golem: -134, dragon: -152, cavalry: -96, wolf: -98, mage: -92, blade: -90, berserker: -92 }[U.id] || -72, w = Math.max(30, U.r * 1.7);
         c.fillStyle = INK; c.fillRect(-w / 2 - 2, top * s - 2, w + 4, 9);
         c.fillStyle = u.elite ? '#ffd640' : TEAM[u.team].light; c.fillRect(-w / 2, top * s, w * u.hp / 100, 5);

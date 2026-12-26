@@ -166,6 +166,11 @@ wss.on('connection', ws => {
         break;
       case 'start': if (host) { const e = room.start(); if (e) send(ws, { t: 'err', text: e }); } break;
       case 'leave': if (room) room.remove(ws); send(ws, { t: 'rooms', list: roomList(), online: wss.clients.size }); break;
+      case 'pick': { // 증강 카드를 눌렀을 때
+        const me = room && room.game && Date.now() >= room.began && room.members.find(x => x.ws === ws);
+        if (me && me.index != null) room.game.choose(me.index, m.n | 0);
+        break;
+      }
       case 'cmd': {
         const me = room && room.game && Date.now() >= room.began && room.members.find(x => x.ws === ws);
         if (me && me.index != null) send(ws, { t: 'ack', r: room.game.command(me.index, String(m.text || '').slice(0, 800)) });
