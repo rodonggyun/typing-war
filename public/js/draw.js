@@ -269,7 +269,7 @@
     }
     reset(team, me) {
       this.team = team; this.me = me; this.units = new Map(); this.fx = []; this.dead = []; this.hp = [[1, 1, 1], [1, 1, 1]]; this.shake = [[0, 0, 0], [0, 0, 0]]; this.players = [];
-      this.jump = true;
+      this.jump = true; this.dark = false; this.flash = 0;
     }
     snap(s) {
       const seen = new Set();
@@ -281,8 +281,10 @@
       }
       for (const id of this.units.keys()) if (!seen.has(id)) this.units.delete(id);
       s.st.forEach((t, i) => { for (let k = 0; k < 3; k++) { const f = t[k * 2] / t[k * 2 + 1]; if (f < this.hp[i][k] - 0.0001) this.shake[i][k] = Math.min(1, this.shake[i][k] + 0.35); this.hp[i][k] = f; } });
+      this.dark = this.me >= 0 && s.dark[this.team] > 0;
       for (const e of s.e) {
-        if (e[0] === 'a') { const u = this.units.get(e[1]); if (u) u.atk = 1; }
+        if (e[0] === 'm' && e[2] === 1) this.flash = 1;
+        else if (e[0] === 'a') { const u = this.units.get(e[1]); if (u) u.atk = 1; }
         else if (e[0] === 's') this.fx.push({ k: e[1], x: e[2], y: e[3], x2: e[4], y2: e[5], t: 0, d: e[6], r: e[7] });
         else if (e[0] === 'x') this.fx.push({ k: 'dust', x: e[1], y: e[2], r: e[3], t: 0, d: 0.45 });
         else if (e[0] === 'k') { const q = spot(e[1], e[2]); for (const m of e[2] ? [0] : [-150, 0, 150]) this.fx.push({ k: 'dust', x: q.x - UY * m, y: q.y + UX * m, r: 130, t: 0, d: 0.8 }); }
@@ -295,6 +297,7 @@
     focus() {
       const W = this.cv.clientWidth, H = this.cv.clientHeight;
       const base = Math.max(0.42, Math.min(0.95, H / 900)) * this.zoom, fit = Math.min(W / WORLD.w, H / WORLD.h);
+      if (this.dark) { const q = this.lead(); return { x: q.x, y: q.y - 20, z: Math.max(0.6, base) }; }
       if (this.mode === 'all') return { x: WORLD.w / 2, y: WORLD.h / 2, z: fit };
       if (this.mode === 'mine' || this.mode === 'enemy') { const q = CASTLES[this.mode === 'mine' ? this.team : 1 - this.team]; return { x: q.x, y: q.y - 60, z: base }; }
       if (this.mode === 'free') return { x: this.cam.x, y: this.cam.y, z: base };
@@ -302,6 +305,12 @@
       for (const u of this.units.values()) { const p = Sim.progress(u.x, u.y); if (u.team === 0) { if (a === null || p > a) a = p; } else if (b === null || p < b) b = p; }
       let p = a === null && b === null ? (this.team ? Sim.LEN - 260 : 260) : a === null ? b : b === null ? a : (a + b) / 2;
       return { x: CASTLES[0].x + UX * p, y: CASTLES[0].y + UY * p - 20, z: base };
+    }
+    // 가장 앞선 아군. 없으면 우리 성
+    lead() {
+      let best = null, far = -1e9;
+      for (const u of this.units.values()) if (u.team === this.team) { const p = Sim.progress(u.x, u.y) * (this.team ? -1 : 1); if (p > far) { far = p; best = u; } }
+      return best || CASTLES[this.team];
     }
     clamp(W, H) {
       const m = this.cam, hw = W / 2 / m.z, hh = H / 2 / m.z;
@@ -351,6 +360,11 @@
         const q = spot(i, n), y = q.y - [150, 212, 300][n]; c.fillStyle = INK; c.fillRect(q.x - 73, y - 3, 146, 18); c.fillStyle = TEAM[i].light; c.fillRect(q.x - 70, y, 140 * this.hp[i][n], 12);
       }
       this.effects(c, dt, now);
+      if (this.dark) { // 최전선 아군 주변만 보인다
+        const q = this.lead(), g = c.createRadialGradient(q.x, q.y - 20, 120, q.x, q.y - 20, 250); g.addColorStop(0, 'rgba(12,6,26,0)'); g.addColorStop(1, '#0c061a');
+        c.fillStyle = g; c.fillRect(m.x - W / m.z, m.y - H / m.z, W * 2 / m.z, H * 2 / m.z);
+      }
+      if (this.flash > 0) { c.fillStyle = `rgba(255,240,220,${this.flash})`; c.fillRect(m.x - W / m.z, m.y - H / m.z, W * 2 / m.z, H * 2 / m.z); this.flash = Math.max(0, this.flash - dt * 0.9); }
       if (this.mini) this.minimap(W, H);
     }
     unit(c, u) {
@@ -396,6 +410,7 @@
     }
     minimap(W, H) {
       const v = this.mini, c = v.getContext('2d'), k = v.width / WORLD.w;
+      if (this.dark) { c.fillStyle = '#0c061a'; c.fillRect(0, 0, v.width, v.height); return; }
       c.drawImage(this.bg, 0, 0, v.width, v.height);
       for (let i = 0; i < 2; i++) {
         const w = spot(i, 0), o = spot(i, 1), m = Sim.WALL_HALF;

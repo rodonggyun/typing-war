@@ -25,6 +25,7 @@
     <button data-cam="front">전선</button><button data-cam="mine">내 성</button><button data-cam="enemy">적 성</button><button data-cam="all">전체</button>
   </div>
   <div id="feed" class="in-game" aria-live="polite"></div>
+  <div id="dark" class="in-game" role="status" hidden></div>
   <section id="augs" class="in-game" hidden aria-label="증강 선택"><p>전투 정지, 증강 선택! 이름을 치고 엔터 <b id="augLeft"></b></p><div id="augCards"></div></section>
   <div id="pause" class="in-game" role="status" hidden></div>
   <ul id="myAugs" class="in-game" aria-label="내 증강"></ul>
@@ -74,8 +75,12 @@
     <input id="type" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" placeholder="문장을 치고 엔터" aria-label="소환할 유닛의 문장">
     <dl><div><dt>타/분</dt><dd id="cpm">0</dd></div><div><dt>연속</dt><dd id="combo">0</dd></div><div class="gold"><dt>팀 골드</dt><dd id="gold">0</dd></div><div><dt><i class="gem"></i>소환석</dt><dd id="stone">0</dd></div><div><dt><i class="gem big"></i>큰 소환석</dt><dd id="big">0</dd></div><div><dt>팀 병력</dt><dd id="army">0/30</dd></div></dl>
   </div>
-  <ol id="items" aria-label="골드와 소환석"></ol>
-  <ol id="cards"></ol>
+  <div id="lists">
+    <ol id="items" aria-label="골드와 소환석"></ol>
+    <ol id="cards"></ol>
+    <section id="spells" hidden aria-label="주문 고르기"><p>어떤 주문을 외울까요? 이름을 치고 엔터 <button type="button">취소 (Esc)</button></p><div id="spellCards"></div></section>
+  </div>
+  <section id="chant" hidden aria-label="주문 외우기"><p><b id="chantName"></b> <span id="chantLeft"></span><button type="button">그만두기 (Esc)</button></p><div id="chantText"></div></section>
 </div>
 <div id="toast" role="status"></div>
 <script src="js/sim.js"></script>

@@ -2,7 +2,7 @@
 (function () {
   'use strict';
   const $ = id => document.getElementById(id);
-  const { UNITS, ITEMS, DIFF, AUGS } = Sim;
+  const { UNITS, ITEMS, DIFF, AUGS, SPELLS } = Sim;
   const store = { get: (k, d) => { try { return localStorage.getItem('tw_' + k) || d; } catch { return d; } }, set: (k, v) => { try { localStorage.setItem('tw_' + k, v); } catch { /* 저장 불가 환경 */ } } };
   const view = new View($('field'), null);
   const input = $('type');
@@ -74,6 +74,14 @@
     let n = 0; const ends = [...u.word].map(ch => (n += Sim.jamo(ch).length));
     return { u, li, cv, w, ends };
   });
+  const endsOf = word => { let n = 0; return [...word].map(ch => (n += Sim.jamo(ch).length)); };
+  const spellCard = (() => {
+    const li = document.createElement('li'), cv = document.createElement('canvas'), w = document.createElement('span'), r = document.createElement('span'), c = document.createElement('span'), x = cv.getContext('2d');
+    li.className = 'magic'; w.className = 'w'; r.className = 'r'; r.textContent = '어둠, 종말, 재물'; c.className = 'c'; li.title = '주문을 치면 세 가지 가운데 하나를 고릅니다. 팀을 합쳐 세 번까지 쓸 수 있습니다.';
+    cv.width = cv.height = 100; x.fillStyle = '#6a3fc0'; x.beginPath(); x.arc(50, 50, 32, 0, 7); x.fill(); x.fillStyle = '#eadfff'; x.beginPath(); x.arc(62, 42, 24, 0, 7); x.fill();
+    li.append(cv, w, r, c); $('cards').insertBefore(li, $('cards').children[2]);
+    return { u: { word: Sim.SPELL_WORD, keys: Sim.keys(Sim.SPELL_WORD) }, li, w, c, ends: endsOf(Sim.SPELL_WORD) };
+  })();
   const gain = t => (t.gold ? `+${t.gold}G` : t.big ? '큰 소환석 +1' : '소환석 +1');
   const itemCards = ITEMS.map(u => {
     const li = document.createElement('li'), w = document.createElement('span'), b = document.createElement('b');
@@ -91,13 +99,19 @@
   }
   const typedPart = (el, word, ends, n) => { const done = ends.filter(e => e <= n).length, m = document.createElement('mark'); m.textContent = word.slice(0, done); el.replaceChildren(m, word.slice(done)); };
   function hint() {
+    if (chant && !chant.hold) { paintChant(); return; }
     const raw = input.value, k = Sim.keys(raw); let any = false;
+    for (const c of spellCards) {
+      const hit = !!k && !$('spells').hidden && c.s.name.startsWith(k);
+      any = any || hit; c.b.classList.toggle('hit', hit);
+      if (hit) typedPart(c.t, c.s.word, c.ends, k.length); else c.t.textContent = c.s.word;
+    }
     for (const c of augCards) {
       const hit = !!k && (c.a.keys.startsWith(k) || k === c.a.keys + ' ');
       any = any || hit; c.b.classList.toggle('hit', hit);
       if (hit) typedPart(c.t, c.a.word, c.ends, k.length); else c.t.textContent = c.a.word;
     }
-    for (const c of [...itemCards, ...cards]) {
+    for (const c of [...itemCards, ...cards, spellCard]) {
       const hit = k && (c.u.keys.startsWith(k) || k === c.u.keys + ' ');
       any = any || hit;
       c.li.classList.toggle('dim', !!k && !hit); c.li.classList.toggle('hit', !!hit);
@@ -105,8 +119,55 @@
         typedPart(c.w, c.u.word, c.ends, k.length);
       } else c.w.textContent = c.u.word;
     }
-    if (k && !any) for (const c of [...itemCards, ...cards]) c.li.classList.remove('dim');
+    if (k && !any) for (const c of [...itemCards, ...cards, spellCard]) c.li.classList.remove('dim');
     input.classList.toggle('bad', !!k && !any);
+  }
+
+  // ---------- 주문 ----------
+  let chant = null; // {s, ends, saved, hold, sent}
+  const spellCards = SPELLS.map(s => {
+    const b = document.createElement('button'), t = document.createElement('strong'), d = document.createElement('span');
+    b.type = 'button'; t.textContent = s.word; d.textContent = `${s.desc} · ${s.strokes}타`; b.append(t, d); $('spellCards').append(b);
+    b.onclick = () => { input.value = ''; command(s.word, 0); input.focus(); };
+    return { s, b, t, ends: endsOf(s.word) };
+  });
+  // 조합 중인 글자가 남지 않게 입력을 끝내고 칸을 바꾼다
+  function setInput(v) { if (document.activeElement === input) { input.blur(); input.value = v; input.focus(); } else input.value = v; waitingCommit = false; }
+  function openMenu() { $('spells').hidden = false; hint(); }
+  function closeSpell() { const was = chant; chant = null; $('spells').hidden = $('chant').hidden = true; if (was) setInput(''); typeFrom = 0; hint(); }
+  function openChant(i) {
+    const s = SPELLS[i]; chant = { s, ends: endsOf(s.text), chars: [...s.text], saved: '', hold: false, sent: false };
+    $('spells').hidden = true; $('chant').hidden = false; $('chantName').textContent = s.word; $('chant').scrollTop = 0; setInput(''); typeFrom = 0; hint();
+  }
+  // 회색 글 위에 친 만큼 덮어쓴다. 자판을 누른 순서로 견주므로 조합 중인 글자도 맞게 보인다.
+  function paintChant() {
+    const { s, ends, chars } = chant, raw = input.value, k = Sim.keys(raw);
+    let n = 0; while (n < k.length && k[n] === s.keys[n]) n++;
+    const done = ends.filter(e => e <= n).length, bad = k.length > n;
+    const span = (cls, t) => { const e = document.createElement(cls === 'mark' ? 'mark' : 'span'); if (cls !== 'mark') e.className = cls; e.textContent = t; return e; };
+    const out = [span('mark', chars.slice(0, done).join(''))], caret = document.createElement('i'); let next = done;
+    if (bad) { const tail = [...raw.replace(/\s+/g, ' ')].slice(/[a-z]/i.test(raw) ? n : done); out.push(span('bad', tail.join('').replace(/ /g, '\u00a0') || '\u00a0')); next += tail.length; } else if (n > (ends[done - 1] || 0)) { out.push(span('part', chars[done])); next++; }
+    out.push(caret, chars.slice(next).join(''));
+    $('chantText').replaceChildren(...out); caret.scrollIntoView({ block: 'nearest' });
+    $('chantLeft').textContent = bad ? '틀린 글자를 지우고 다시 치세요' : `${Math.floor(n / s.keys.length * 100)}%`;
+    input.classList.remove('bad');
+  }
+  function tryCast() {
+    if (!chant || chant.hold || chant.sent || Sim.keys(input.value).replace(/ $/, '') !== chant.s.keys) return false;
+    const text = chant.s.text; chant.sent = true; command(text, chant.saved || !typeFrom ? 0 : performance.now() - typeFrom); return true;
+  }
+  // 증강을 고르느라 전투가 멈추면 외우던 글을 맡아 두었다가 돌려준다
+  function holdChant(on) {
+    if (!chant || chant.hold === on) return;
+    if (on) { chant.saved = input.value || ' '; chant.hold = true; $('chant').hidden = true; setInput(''); } else { chant.hold = false; $('chant').hidden = false; setInput(chant.saved.trimStart()); }
+    hint();
+  }
+  document.querySelectorAll('#spells p button, #chant p button').forEach(b => { b.onclick = () => { closeSpell(); input.focus(); }; });
+  $('chant').addEventListener('pointerdown', e => { if (e.target.tagName !== 'BUTTON') { e.preventDefault(); input.focus(); } });
+  function spellText(e, s) { // 주문이 발동했을 때
+    const mine = s.p[e[1]][1] === team, word = SPELLS[e[2]].word;
+    $('banner').textContent = `${mine ? '우리 팀' : '상대 팀'}의 ${word}!`; bannerUntil = performance.now() + 2200;
+    feed(`${s.p[e[1]][0]}: ${word} 발동`, 'elite'); if (mine) sfx.elite(); else sfx.castle();
   }
 
   // ---------- 증강 ----------
@@ -135,9 +196,11 @@
   // ---------- 타자 입력 ----------
   let waitingCommit = false, sentKeys = [];
   input.addEventListener('beforeinput', e => { if (/^insertFrom(Paste|Drop)/.test(e.inputType)) e.preventDefault(); });
-  input.addEventListener('input', () => { if (!typeFrom && input.value) typeFrom = performance.now(); if (!input.value) typeFrom = 0; sfx.key(); hint(); });
+  input.addEventListener('input', () => { if (!typeFrom && input.value) typeFrom = performance.now(); if (!input.value) typeFrom = 0; sfx.key(); hint(); tryCast(); });
   input.addEventListener('keydown', e => {
     if (e.key === 'Tab') { e.preventDefault(); const m = ['front', 'mine', 'enemy', 'all']; setCam(m[(m.indexOf(view.mode) + (e.shiftKey ? 3 : 1)) % 4]); return; }
+    if (chant && !chant.hold && /^(Arrow(Left|Up|Right|Down)|Home|End|PageUp|PageDown)$/.test(e.key)) { e.preventDefault(); return; } // 커서는 늘 글 끝에 둔다
+    if (e.key === 'Escape' && !(chant && chant.hold) && (chant || !$('spells').hidden)) { closeSpell(); return; }
     if (e.key === 'Escape') { input.value = ''; typeFrom = 0; hint(); return; }
     if (e.key !== 'Enter' && e.code !== 'Enter' && e.code !== 'NumpadEnter') return;
     // 한글은 마지막 글자가 조합 중일 때 엔터가 눌리므로 조합이 끝난 뒤에 보낸다
@@ -148,6 +211,7 @@
 
   function submit() {
     const text = input.value;
+    if (chant && !chant.hold) { if (!tryCast() && !chant.sent) sfx.bad(); return; }
     if (!text.trim() || screen !== 'game') return;
     if (performance.now() < startAt) return;
     const ms = typeFrom ? performance.now() - typeFrom : 0;
@@ -161,6 +225,11 @@
   function ack(r) {
     const ms = sentKeys.shift() || 0;
     if (r.reason === 'pause') { sfx.bad(); feed(r.mine ? '먼저 증강 이름을 치세요' : '증강을 고르는 동안에는 쉽니다'); return; }
+    if (r.menu) { sfx.ok(1); openMenu(); return; }
+    if (r.chant !== undefined) { sfx.ok(4); openChant(r.chant); return; }
+    if (r.cast !== undefined) { if (ms > 60) { speed.keys += r.strokes; speed.ms += ms; $('cpm').textContent = Math.round(speed.keys / speed.ms * 60000); } $('combo').textContent = r.combo; closeSpell(); return; }
+    if (chant && chant.sent) { chant.sent = false; if (r.reason === 'spell') closeSpell(); }
+    if (r.ok && r.aug === undefined && !$('spells').hidden) closeSpell();
     if (r.ok && r.aug !== undefined) { sfx.elite(); return; }
     if (r.ok) {
       const c = r.item !== undefined ? itemCards[r.item] : cards[r.unit]; c.li.classList.remove('pop'); void c.li.offsetWidth; c.li.classList.add('pop');
@@ -168,7 +237,7 @@
       if (r.item !== undefined) { sfx.ok(Math.min(12, r.combo)); feed(gain(c.u)); } else if (r.elite) { sfx.elite(); feed(`정예 ${c.u.word} 출격!`, 'elite'); } else { sfx.ok(Math.min(12, r.combo)); feed(`${c.u.word} 출격`); }
     } else if (r.reason !== 'over') {
       sfx.bad(); input.classList.remove('shake'); void input.offsetWidth; input.classList.add('shake');
-      feed({ miss: r.combo ? '오타! 연속 기록은 지켰습니다' : '오타! 연속 기록이 끊겼습니다', cap: `팀 병력이 가득 찼습니다 (${cap})`, cost: '팀 자원이 부족합니다: ' + [r.gold && `${r.gold}G`, r.stone && `소환석 ${r.stone}개`, r.big && `큰 소환석 ${r.big}개`].filter(Boolean).join(', '), free: '우리 팀의 병사와 궁수가 가득 찼습니다', fast: '너무 빠릅니다. 잠시 뒤 다시 치세요' }[r.reason] || '');
+      feed({ miss: r.combo ? '오타! 연속 기록은 지켰습니다' : '오타! 연속 기록이 끊겼습니다', cap: `팀 병력이 가득 찼습니다 (${cap})`, cost: '팀 자원이 부족합니다: ' + [r.gold && `${r.gold}G`, r.stone && `소환석 ${r.stone}개`, r.big && `큰 소환석 ${r.big}개`].filter(Boolean).join(', '), free: '우리 팀의 병사와 궁수가 가득 찼습니다', spell: '우리 팀이 주문을 모두 썼습니다', fast: '너무 빠릅니다. 잠시 뒤 다시 치세요' }[r.reason] || '');
     }
     if (r.combo !== undefined) $('combo').textContent = r.combo;
   }
@@ -201,7 +270,7 @@
     cards.forEach(c => drawIcon(c.cv, c.u.id, t));
     $('cpm').textContent = $('combo').textContent = '0'; $('army').textContent = `0/${Sim.CAP}`; $('clock').textContent = '0:00'; $('clock').className = '';
     paintStructs([0, 1].map(() => Sim.STRUCTS.flatMap(q => [1, 1]))); ['A', 'B'].forEach(k => { $('num' + k).textContent = ''; });
-    $('pause').hidden = true; paintAugs(null); paintWallet(0, 0, 0, 0, 0, Sim.FREE_CAP); $('feed').replaceChildren(); input.value = ''; hint(); show('game');
+    $('pause').hidden = $('dark').hidden = true; closeSpell(); spellCard.c.textContent = `무료 ${Sim.SPELL_MAX}/${Sim.SPELL_MAX}`; spellCard.li.classList.remove('poor'); paintAugs(null); paintWallet(0, 0, 0, 0, 0, Sim.FREE_CAP); $('feed').replaceChildren(); input.value = ''; hint(); show('game');
     startAt = performance.now() + count * 1000; bannerN = -1;
   }
   let bannerN = -1, bannerUntil = 0;
@@ -228,6 +297,10 @@
     const sec = Math.floor(s.time); $('clock').textContent = `${Math.floor(sec / 60)}:${String(sec % 60).padStart(2, '0')}`;
     if (s.p[me]) $('army').textContent = `${s.p[me][7]}/${s.p[me][12]}`;
     paintAugs(s.p[me]);
+    holdChant(!!s.pause);
+    spellCard.c.textContent = `무료 ${s.sp[team]}/${Sim.SPELL_MAX}`; spellCard.li.classList.toggle('poor', !s.sp[team]);
+    $('dark').hidden = !s.dark[team] || !!s.pause; $('dark').textContent = `어둠이 시야를 가렸습니다 (${Math.ceil(s.dark[team])}초)`;
+    for (const e of s.e) if (e[0] === 'm') spellText(e, s); else if (e[0] === 'c' && e[1] !== me && s.p[e[1]][1] === team) feed(`${s.p[e[1]][0]}: ${SPELLS[e[2]].word} 주문을 외우는 중`);
     const mine = s.p[me] && s.p[me][10]; $('augLeft').textContent = s.pause + '초';
     $('pause').hidden = !s.pause || !!mine; $('pause').textContent = `전투 정지: ${s.wait}명이 증강을 고르는 중 (${s.pause}초)`;
     if (s.p[me]) paintWallet(...s.p[me].slice(13, 19));
@@ -241,6 +314,7 @@
     if (s.over) finish(s);
   }
   function finish(s) {
+    closeSpell();
     const w = s.over.winner, win = w === team;
     $('verdict').textContent = w < 0 ? '무승부' : win ? '승리!' : '패배'; $('verdict').className = w < 0 ? '' : win ? 'win' : 'lose';
     $('why').textContent = s.over.why === 'time' ? '제한 시간이 끝나 남은 건물로 승부를 갈랐습니다.' : win ? '상대 성을 무너뜨렸습니다.' : '우리 성이 무너졌습니다.';

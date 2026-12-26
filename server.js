@@ -28,7 +28,7 @@ const server = http.createServer((req, res) => {
 
 const rooms = new Map();
 const wss = new WebSocketServer({
-  server, maxPayload: 2048,
+  server, maxPayload: 4096,
   // 전투 화면 데이터는 비슷한 내용이 반복돼 압축하면 약 1/7로 줄어든다 (호스팅 전송량 절약)
   perMessageDeflate: { threshold: 256, serverMaxWindowBits: 13, zlibDeflateOptions: { level: 4, memLevel: 7 } }
 });
@@ -168,7 +168,7 @@ wss.on('connection', ws => {
       case 'leave': if (room) room.remove(ws); send(ws, { t: 'rooms', list: roomList(), online: wss.clients.size }); break;
       case 'cmd': {
         const me = room && room.game && Date.now() >= room.began && room.members.find(x => x.ws === ws);
-        if (me && me.index != null) send(ws, { t: 'ack', r: room.game.command(me.index, String(m.text || '').slice(0, 100)) });
+        if (me && me.index != null) send(ws, { t: 'ack', r: room.game.command(me.index, String(m.text || '').slice(0, 800)) });
         break;
       }
     }
