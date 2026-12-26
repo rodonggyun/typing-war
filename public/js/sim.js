@@ -84,13 +84,13 @@
   const AUGS = [
     { id: 'hero', word: '병사 한 명을 조심하라고?', desc: '내 병사가 1000골드 + 큰 소환석 10개짜리 영웅이 됨. 체력과 공격력 1000배, 이동 속도 10분의 1. 한 번만 부를 수 있음' },
     { id: 'name', word: '키미노 나마에와', desc: '상대 한 명을 골라, 게임이 끝날 때까지 문장에서 글자를 빼앗음' },
-    { id: 'stop', word: '생각하는 것을 그만두었다!', desc: '푸힛 만 칠 수 있음. 칠 때마다 무작위 유닛이 공짜로 나오고 병력 제한이 없음. 능력치는 80%로 고정' },
+    { id: 'stop', word: '생각하는 것을 그만두었다!', desc: '푸힛 만 칠 수 있음. 칠 때마다 무작위 유닛이 공짜로 나오고 병력 제한이 없음. 능력치는 60%로 고정' },
     { id: 'score', word: '악보가 완성됐다!', desc: '세 주문을 내가 모두 쓰고 드래곤을 부르면 상대 건물이 10초마다 터짐. 팀원이 주문을 쓰면 실패' },
     { id: 'lefty', word: '사실 나 왼손잡이야', desc: '유닛 이름을 거꾸로 쳐야 하는 대신 유닛 값이 절반' },
     { id: 'why', word: '네가 왜 거기서 나와', desc: '내 유닛이 상대 건물 바로 앞에서 나오고 건물에 주는 피해가 3배. 대신 우리 성을 지킬 수 없음' },
     { id: 'fake', word: '진짜는 이 안에 있다', desc: '유닛을 부르면 가짜 4마리가 함께 나옴. 진짜의 체력 -10%' },
     { id: 'cat', word: '고양이가 키보드를 밟았다', desc: '20초마다 상대 한 명의 입력칸에 엉뚱한 글자 3개가 끼어듦. 60초마다 나에게도 끼어듦' },
-    { id: 'bomb', word: '폭탄 돌리기', desc: '60초마다 상대 한 명에게 폭탄을 넘김. 15초 안에 문장을 치면 나에게 돌아오고, 못 치면 그 사람 유닛이 모두 터짐' },
+    { id: 'bomb', word: '폭탄 돌리기', desc: '60초 뒤 터지는 폭탄을 상대에게 넘김. 문장을 치면 서로에게 넘어가고 시간은 계속 흐름. 터질 때 들고 있던 사람의 유닛이 모두 터짐' },
     { id: 'lotto', word: '로또 1등', desc: '로또 를 치면 100골드를 걸고 도박. 2배 25%, 5배 4%, 드래곤 5마리 1%' },
     { id: 'ally', word: '내 동료가 돼라', desc: '내 유닛을 죽인 적이 10% 확률로 우리 편이 됨. 내 유닛 능력치 -30%' },
     { id: 'cho', word: 'ㅊㅅㅁ ㅊㄷ ㄷ', desc: '유료 유닛과 골드, 소환석을 초성만 쳐도 됨. 유닛 값이 2배' }
@@ -101,9 +101,9 @@
   const BOT_SKIP = ['hero', 'score', 'lotto']; // 컴퓨터가 다루지 못하는 증강
   const HERO = { gold: 1000, stone: 0, big: 10 }, MOB_WORD = '푸힛', MOB_CAP = 100, LOTTO_WORD = '로또', LOTTO = 100;
   // 푸힛으로 나올 확률(%). 유닛 순서대로
-  const MOB_ODDS = [49, 49, 0.6, 0.4, 0.3, 0.2, 0.2, 0.12, 0.08, 0.05, 0.03, 0.02];
+  const MOB_ODDS = [32.5, 32.5, 16, 9, 5, 2.5, 1.5, 0.7, 0.15, 0.08, 0.04, 0.03];
   const LOTTO_ODDS = [70, 25, 4, 1]; // 꽝, 2배, 5배, 드래곤 5마리
-  const BOMB_TIME = 15, BOMBS = ['이 폭탄은 제 것이 아닙니다', '빨간 선을 자를까 파란 선을 자를까', '침착하게 한 글자씩 치면 됩니다', '네 폭탄 내 폭탄 따지지 말자', '째깍째깍 소리가 들리시나요', '엄마 나 지금 조금 바빠', '이것만 치고 바로 잘게요', '폭탄에는 반품이 없습니다', '손가락아 제발 나를 살려 줘'];
+  const BOMB_TIME = 60, BOMB_REST = 60, BOMBS = ['이 폭탄은 제 것이 아닙니다', '빨간 선을 자를까 파란 선을 자를까', '침착하게 한 글자씩 치면 됩니다', '네 폭탄 내 폭탄 따지지 말자', '째깍째깍 소리가 들리시나요', '엄마 나 지금 조금 바빠', '이것만 치고 바로 잘게요', '폭탄에는 반품이 없습니다', '손가락아 제발 나를 살려 줘'];
   const CATS = 'ㅁㄴㅇㄹㅋㅎㅂㅈㄷㄱㅛㅕㅑㅐㅔㅗㅓㅏㅣ';
   const roll = odds => { let x = Math.random() * 100, i = 0; while (i < odds.length - 1 && (x -= odds[i]) >= 0) i++; return i; };
 
@@ -281,7 +281,7 @@
       const u = a.u, p = this.players[a.owner], m = { hp: a.elite ? 1.6 : 1, dmg: a.elite ? 1.4 : 1, rate: 1, speed: 1, range: 1 };
       const all = k => { for (const q in m) m[q] *= k; };
       if (a.hero) { m.hp = m.dmg = 1000; m.speed = 0.1; } else if (!a.turned) { // 넘어온 유닛은 원래 능력치 그대로
-        if (a.mob) all(this.has(p, 'ally') ? 0.5 : 0.8); else if (this.has(p, 'ally')) all(0.7);
+        if (a.mob) all(this.has(p, 'ally') ? 0.42 : 0.6); else if (this.has(p, 'ally')) all(0.7);
         if (this.has(p, 'fake')) m.hp *= 0.9;
       }
       const max = a.fake ? 1 : Math.max(1, Math.round(u.hp * m.hp));
@@ -300,14 +300,13 @@
         }
         if (this.has(p, 'bomb') && t >= p.bombAt) {
           const to = foes().filter(q => !q.bomb);
-          if (to.length && !this.players.some(q => q.bomb && q.bomb.from === p.index)) { p.bombAt = t + 60; this.giveBomb(any(to), p.index, false); }
+          if (to.length && !this.players.some(q => q.bomb && q.bomb.owner === p.index)) this.giveBomb(any(to), p.index, p.index, t + BOMB_TIME);
         }
         const b = p.bomb;
-        if (b && t >= b.bot) this.passBomb(p);
-        else if (b && t >= b.until) {
-          p.bomb = null; this.events.push(['z', p.index]);
+        if (b && t >= b.until) {
+          p.bomb = null; this.players[b.owner].bombAt = t + BOMB_REST; this.events.push(['z', p.index]);
           for (const a of this.units) if (a.owner === p.index && a.hp > 0 && !a.hero) { this.events.push(['x', Math.round(a.x), Math.round(a.y), 60]); this.kill(a); }
-        }
+        } else if (b && t >= b.bot) this.passBomb(p);
       }
       const g = this.song;
       if (!g) return;
@@ -321,16 +320,20 @@
       this.events.push(['t', p.index, w]);
       if (p.bot && p.plan) p.plan.left += 1.5;
     }
-    giveBomb(p, from, back) {
-      const text = BOMBS[Math.floor(Math.random() * BOMBS.length)], d = DIFF[p.bot], n = strokes(text), t = this.time;
+    // 폭탄의 시간(until)은 누구에게 넘어가도 그대로 흐른다. owner: 폭탄 돌리기를 고른 사람
+    giveBomb(p, from, owner, until, last) {
+      const pool = BOMBS.filter(w => w !== last), text = pool[Math.floor(Math.random() * pool.length)], d = DIFF[p.bot], n = strokes(text), t = this.time;
       let bot = Infinity;
-      if (d) { bot = Math.random() < d.err * 2 ? Infinity : t + 1.5 + d.think[1] + n / (d.cpm / 60); if (p.plan) p.plan.left += n / (d.cpm / 60); }
-      p.bomb = { from, back, text, keys: keys(text), n, at: t, until: t + BOMB_TIME, bot };
-      this.events.push(['w', from, p.index, back ? 1 : 0]);
+      if (d) { const w = n / (d.cpm / 60) * (Math.random() < d.err * 2 ? 2 : 1); bot = t + 0.7 + rnd(...d.think) + w; if (p.plan) p.plan.left += bot - t; }
+      p.bomb = { owner, text, keys: keys(text), n, at: t, until, bot };
+      this.events.push(['w', from, p.index]);
     }
+    // 상대가 치면 주인에게, 주인이 치면 상대 아무에게나. 받을 사람이 다른 폭탄을 들고 있으면 서로 바꾼다
     passBomb(p) {
-      const b = p.bomb; p.bomb = null;
-      if (b.back) this.events.push(['y', p.index]); else this.giveBomb(this.players[b.from], b.from, true);
+      const b = p.bomb, foes = this.players.filter(q => q.team !== p.team), free = foes.filter(q => !q.bomb), pool = free.length ? free : foes;
+      const boss = this.players[b.owner], to = boss.team !== p.team && (!boss.bomb || !free.length) ? boss : pool[Math.floor(Math.random() * pool.length)], c = to.bomb;
+      p.bomb = null; this.giveBomb(to, p.index, b.owner, b.until, b.text);
+      if (c) this.giveBomb(p, to.index, c.owner, c.until, c.text);
     }
 
     // 플레이어가 엔터를 누른 문장
@@ -702,7 +705,7 @@
       if (p.blank) x.b = 1;
       if (p.mob) x.m = p.mob;
       if (p.score || p.broken) x.q = p.score ? p.score.length : -1;
-      if (p.bomb) x.z = [p.bomb.text, Math.max(0, Math.ceil(p.bomb.until - this.time)), p.bomb.back ? 1 : 0];
+      if (p.bomb) x.z = [p.bomb.text, Math.max(0, Math.ceil(p.bomb.until - this.time))];
       if (p.pickTo) x.t = p.pickTo;
       return Object.keys(x).length ? x : 0;
     }

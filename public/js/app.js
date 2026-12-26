@@ -159,7 +159,7 @@
   let bomb = null; // {text, keys, ends}
   function paintBomb(z) {
     if ((z ? z[0] : '') !== (bomb ? bomb.text : '')) { bomb = z ? { text: z[0], keys: Sim.keys(z[0]), ends: endsOf(z[0]) } : null; $('bomb').hidden = !z; hint(); }
-    if (z) { $('bombLeft').textContent = z[1] + '초'; $('bombWhy').textContent = z[2] ? '폭탄이 되돌아왔습니다! 치면 막습니다' : '폭탄이 왔습니다! 치면 되돌려줍니다'; }
+    if (z) { $('bombLeft').textContent = z[1] + '초'; $('bombWhy').textContent = '뒤에 터집니다! 치면 상대에게 넘깁니다'; $('bomb').classList.toggle('soon', z[1] <= 10); }
   }
   function catStep(w) { // 치던 글 사이에 엉뚱한 글자가 끼어든다. 주문은 커서를 옮길 수 없으니 끝에 붙는다
     if ((chant && chant.sent) || input.disabled) return;
@@ -170,7 +170,7 @@
   function augEvents(s) {
     const who = i => (i === me ? '나' : s.p[i][0]), LOTTO = ['꽝', '200골드 당첨!', '500골드 당첨!', '1등! 드래곤 5마리!'];
     for (const e of s.e) {
-      if (e[0] === 'n') { feed(`${s.p[e[2]][0]}: 문장에서 글자를 빼앗김`, 'elite'); if (e[2] === me) say('이름을 빼앗겼습니다'); } else if (e[0] === 't') { if (e[1] === me) catStep(e[2]); } else if (e[0] === 'w') { feed(`폭탄: ${who(e[1])} → ${who(e[2])}`); if (e[2] === me) sfx.castle(); } else if (e[0] === 'y') feed(`${who(e[1])}: 폭탄 처리`); else if (e[0] === 'z') { feed(`${who(e[1])}: 폭탄이 터져 유닛 전멸`, 'elite'); sfx.castle(); if (e[1] === me) say('폭탄이 터졌습니다'); } else if (e[0] === 'q') { feed(`${s.p[e[1]][0]}: 악보 ${e[2]}/3`, 'elite'); if (e[2] === 3) say('악보가 완성됐다!'); } else if (e[0] === 'o') say(e[2] ? '연주가 시작됩니다' : '연주가 멈췄습니다'); else if (e[0] === 'l') { feed(`${who(e[1])}: 로또 ${LOTTO[e[2]]}`, e[2] ? 'elite' : ''); if (e[2] === 3) say('로또 1등!'); } else if (e[0] === 'v') feed(`${UNITS[e[4]].word}: ${s.p[e[3]][1] === team ? '우리 편이 되었습니다' : '상대 편이 되었습니다'}`, 'elite'); else if (e[0] === 'b' && e[3]) { say('영웅 병사 출격!'); sfx.elite(); } else if (e[0] === 'g' && AUGS[e[2]].id === 'hero') say('병사 한 명을 조심하라고?');
+      if (e[0] === 'n') { feed(`${s.p[e[2]][0]}: 문장에서 글자를 빼앗김`, 'elite'); if (e[2] === me) say('이름을 빼앗겼습니다'); } else if (e[0] === 't') { if (e[1] === me) catStep(e[2]); } else if (e[0] === 'w') { feed(`폭탄: ${who(e[1])} → ${who(e[2])}`); if (e[2] === me) sfx.castle(); } else if (e[0] === 'z') { feed(`${who(e[1])}: 폭탄이 터져 유닛 전멸`, 'elite'); sfx.castle(); if (e[1] === me) say('폭탄이 터졌습니다'); } else if (e[0] === 'q') { feed(`${s.p[e[1]][0]}: 악보 ${e[2]}/3`, 'elite'); if (e[2] === 3) say('악보가 완성됐다!'); } else if (e[0] === 'o') say(e[2] ? '연주가 시작됩니다' : '연주가 멈췄습니다'); else if (e[0] === 'l') { feed(`${who(e[1])}: 로또 ${LOTTO[e[2]]}`, e[2] ? 'elite' : ''); if (e[2] === 3) say('로또 1등!'); } else if (e[0] === 'v') feed(`${UNITS[e[4]].word}: ${s.p[e[3]][1] === team ? '우리 편이 되었습니다' : '상대 편이 되었습니다'}`, 'elite'); else if (e[0] === 'b' && e[3]) { say('영웅 병사 출격!'); sfx.elite(); } else if (e[0] === 'g' && AUGS[e[2]].id === 'hero') say('병사 한 명을 조심하라고?');
     }
     const g = s.song; $('song').hidden = !g; if (g) $('song').textContent = `♪ ${g[0] === team ? '우리' : '상대'} 드래곤이 연주 중, ${g[1]}초 뒤 폭발`;
   }
