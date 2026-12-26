@@ -87,9 +87,9 @@ tr.me { font-weight: 700; }
 @keyframes gone { 80% { opacity: 1; } to { opacity: 0; } }
 #banner { position: absolute; left: 50%; top: 38%; transform: translate(-50%, -50%); font: 400 72px/1.1 'Black Han Sans', sans-serif; color: #fff; -webkit-text-stroke: 10px var(--pine); paint-order: stroke fill; text-align: center; pointer-events: none; white-space: pre-line; }
 /* 증강 */
-#augs { position: absolute; left: 50%; top: 84px; transform: translateX(-50%); width: min(780px, calc(100% - 24px)); text-align: center; }
+/* 전장이 낮아져도 가려지지 않게 화면 전체의 가운데, 맨 앞에 띄운다 */
+#augs { position: fixed; z-index: 8; left: 50%; top: 50%; transform: translate(-50%, -50%); width: min(780px, calc(100% - 16px)); max-height: calc(100% - 12px); overflow: auto; text-align: center; }
 #pause { position: absolute; left: 50%; top: 84px; transform: translateX(-50%); background: var(--gold); font-weight: 700; border-radius: 10px; padding: 8px 18px; white-space: nowrap; }
-#augs:not([hidden]) ~ #banner { top: 78%; }
 #dark { position: absolute; left: 50%; top: 84px; transform: translateX(-50%); background: #2a1848; color: #e6d8ff; font-weight: 700; border-radius: 10px; padding: 8px 18px; white-space: nowrap; }
 #status { position: absolute; left: 50%; top: 130px; transform: translateX(-50%); display: flex; flex-direction: column; align-items: center; gap: 8px; width: min(640px, calc(100% - 24px)); pointer-events: none; }
 #song { background: #2a1848; color: #ffe58a; font-weight: 700; border-radius: 10px; padding: 8px 18px; }
@@ -186,7 +186,8 @@ body[data-team="1"] #cards .w mark { color: var(--red); }
   #spells { padding: 8px 10px; gap: 6px; } #spells p { font-size: 13px; } #spellCards { gap: 6px; } #spellCards strong { font-size: 22px; } #spellCards span { font-size: 12px; } #chantText { font-size: 17px; line-height: 1.5; } #cards canvas { width: 28px; height: 28px; }
   #banner { font-size: 46px; }
   #status { top: 154px; } #bombText { font-size: 21px; }
-  #augs, #pause, #dark { top: 112px; } #augCards { gap: 6px; padding: 6px; } #augCards strong { font-size: 17px; } #augCards span { font-size: 12px; } #myAugs { display: none !important; }
+  #pause, #dark { top: 112px; } #augCards { gap: 6px; padding: 6px; } #augCards strong { font-size: 17px; } #augCards span { font-size: 12px; } #myAugs { display: none !important; }
 }
 @media (max-height: 640px) { #wallet div { height: 36px; } #wallet dd { font-size: 24px; } #wallet { margin-bottom: 5px; } #items { margin-bottom: 5px; } #items li { height: 28px; } #cards { grid-template-rows: repeat(5, 26px); gap: 4px 8px; } #cards canvas { width: 26px; height: 26px; } #type { height: 42px; } }
 @media (prefers-reduced-motion: reduce) { * { animation-duration: .01s !important; } #feed div { animation: gone 3.5s forwards !important; } }
+@media (max-height: 460px) { #augs p { padding: 3px 12px; font-size: 13px; } #augCards { gap: 6px; padding: 6px; } #augCards button { padding: 6px 6px 8px; } #augCards strong { font-size: 16px; margin-bottom: 2px; } #augCards span { font-size: 12px; line-height: 1.3; } }
