@@ -150,7 +150,7 @@
   const DX = CASTLES[1].x - CASTLES[0].x, DY = CASTLES[1].y - CASTLES[0].y;
   const LEN = Math.hypot(DX, DY), UX = DX / LEN, UY = DY / LEN;
 
-  const CAP = 30;             // 한 팀이 동시에 거느릴 수 있는 유닛 수
+  const CAP = 200;            // 한 팀이 동시에 거느릴 수 있는 유닛 수
   const FREE_CAP = 10;        // 그중 무료 유닛(병사+궁수)의 한도
   const ELITE_EVERY = 10;     // 연속 성공 10번마다 정예
   const SUDDEN = 720;         // 총공격 시작(초)

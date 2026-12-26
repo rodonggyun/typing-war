@@ -106,7 +106,7 @@
       c.c.textContent = q.gold + 'G';
       for (const [n, k] of [[q.stone, 'gem'], [q.big, 'gem big']]) if (n) { const g = document.createElement('i'); g.className = k; c.c.append(' ', g, String(n)); }
     }
-    mobCard.li.hidden = !f.stop; lottoCard.li.hidden = !f.lotto; $('console').classList.toggle('mob', f.stop);
+    mobCard.li.hidden = !f.stop; lottoCard.li.hidden = !f.lotto; $('top').classList.toggle('mob', f.stop);
     reblank(); hint();
   }
   // 이름을 빼앗기면 글자가 두세 개(다섯 글자까지는 하나) 빠져 보이고, 하나 칠 때마다 자리가 바뀐다
@@ -124,13 +124,17 @@
   let walletKey = '';
   function paintWallet(gold, stone, big, charged, free, freeCap) {
     const key = [gold, stone, big, free, freeCap].join(); if (key === walletKey) return; walletKey = key;
-    $('gold').textContent = gold; $('stone').textContent = stone; $('big').textContent = big;
+    for (const [id, v] of [['gold', gold], ['stone', stone], ['big', big]]) {
+      const el = $(id), was = +el.dataset.v || 0; if (was === v) continue;
+      el.dataset.v = v; el.textContent = v.toLocaleString(); el.classList.remove('up', 'down'); void el.offsetWidth; el.classList.add(v > was ? 'up' : 'down');
+    }
     for (const c of cards) {
       const q = c.cost; if (!q.gold) c.c.textContent = `무료 ${free}/${freeCap}`;
       c.li.classList.toggle('poor', (!q.gold && free >= freeCap) || gold < q.gold || stone < q.stone || big < q.big);
     }
     lottoCard.li.classList.toggle('poor', gold < Sim.LOTTO);
   }
+  function paintArmy(n, cap) { $('army').textContent = `${n}/${cap}`; $('armyBar').style.transform = `scaleX(${Math.min(1, n / cap)})`; $('army').parentNode.classList.toggle('full', n >= cap); }
   const typedPart = (el, word, ends, n) => { const done = ends.filter(e => e <= n).length, m = document.createElement('mark'); m.textContent = word.slice(0, done); el.replaceChildren(m, word.slice(done)); };
   function hint() {
     if (chant && !chant.hold) { paintChant(); return; }
@@ -329,7 +333,7 @@
     team = t; me = index; lastSnap = null; hot = false; speed = { keys: 0, ms: 0 }; sentKeys = []; typeFrom = 0;
     document.body.dataset.team = t; view.reset(t, index); view.zoom = 1; setCam('front');
     cards.forEach(c => drawIcon(c.cv, c.u.id, t));
-    $('cpm').textContent = $('combo').textContent = '0'; $('army').textContent = `0/${Sim.CAP}`; $('clock').textContent = '0:00'; $('clock').className = '';
+    $('cpm').textContent = $('combo').textContent = '0'; paintArmy(0, Sim.CAP); $('clock').textContent = '0:00'; $('clock').className = '';
     paintStructs([0, 1].map(() => Sim.STRUCTS.flatMap(q => [1, 1]))); ['A', 'B'].forEach(k => { $('num' + k).textContent = ''; });
     $('pause').hidden = $('dark').hidden = true; closeSpell(); spellCard.c.textContent = `무료 ${Sim.SPELL_MAX}/${Sim.SPELL_MAX}`; spellCard.li.classList.remove('poor'); paintAugs(null); setRules(null); paintBomb(null); $('song').hidden = true; paintWallet(0, 0, 0, 0, 0, Sim.FREE_CAP); $('feed').replaceChildren(); input.value = ''; hint(); show('game');
     startAt = performance.now() + count * 1000; bannerN = -1;
@@ -356,7 +360,7 @@
     lastSnap = s;
     paintStructs(s.st);
     const sec = Math.floor(s.time); $('clock').textContent = `${Math.floor(sec / 60)}:${String(sec % 60).padStart(2, '0')}`;
-    if (s.p[me]) $('army').textContent = `${s.p[me][7]}/${s.p[me][12]}`;
+    if (s.p[me]) paintArmy(s.p[me][7], s.p[me][12]);
     const x = (s.p[me] && s.p[me][19]) || {}, mine = !!(s.p[me] && (s.p[me][10] || x.t));
     paintAugs(s.p[me], s.p.map(p => p[0])); setRules(s.p[me]); mobCard.b.textContent = `${x.m || 0}/${Sim.MOB_CAP}`;
     if (!s.pause) lockInput(false);
