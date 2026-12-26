@@ -490,7 +490,7 @@
         if (target.hp > 0) return;
         if (target.id === 'castle') return this.finish(1 - target.team, 'castle');
         this.events.push(['k', target.team, target.i]);
-        for (const p of this.players) if (p.team !== target.team) p.owed++; // 부순 팀이 증강을 고른다
+        for (const p of this.players) if (p.team === target.team) p.owed++; // 건물을 잃은 팀이 증강을 고른다
         return;
       }
       target.hp -= amount;
