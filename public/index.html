@@ -25,6 +25,8 @@
     <button data-cam="front">전선</button><button data-cam="mine">내 성</button><button data-cam="enemy">적 성</button><button data-cam="all">전체</button>
   </div>
   <div id="feed" class="in-game" aria-live="polite"></div>
+  <section id="augs" class="in-game" hidden aria-label="증강 선택"><p>증강 선택! 이름을 치고 엔터 <b id="augLeft"></b></p><div id="augCards"></div></section>
+  <ul id="myAugs" class="in-game" aria-label="내 증강"></ul>
   <div id="banner" class="in-game"></div>
   <div id="corner"><button id="mute" aria-pressed="false">소리 끄기</button><button id="quit" class="in-game">나가기</button></div>
 
@@ -60,7 +62,7 @@
   <main id="result" class="sheet">
     <h1 id="verdict"></h1>
     <p class="lead" id="why"></p>
-    <div class="scroll"><table><thead><tr><th>이름</th><th>타수</th><th>소환</th><th>처치</th><th>최고 연속</th></tr></thead><tbody id="score"></tbody></table></div>
+    <div class="scroll"><table><thead><tr><th>이름</th><th>타수</th><th>소환</th><th>처치</th><th>최고 연속</th><th>증강</th></tr></thead><tbody id="score"></tbody></table></div>
     <p class="note" id="mySpeed"></p>
     <div class="pair"><button id="again" class="key big">다시 하기</button><button id="toHome" class="key">처음으로</button></div>
   </main>

@@ -61,6 +61,31 @@
   UNITS.forEach((u, i) => { u.index = i; u.keys = keys(u.word); u.strokes = strokes(u.word); });
   const BY_KEYS = new Map(UNITS.map(u => [u.keys, u]));
 
+  // ---------- 증강 ----------
+  // mod: 가진 사람의 유닛에 곱하거나 더하는 값. only: 해당하는 유닛에만 적용
+  const low = u => u.strokes <= 10, high = u => u.strokes >= 40, far = u => !!u.shot;
+  const AUGS = [
+    { id: 'armor', word: '강철 갑옷', desc: '내 유닛 체력 +16%', mod: { hp: 1.16 } },
+    { id: 'edge', word: '날카로운 칼날', desc: '내 유닛 공격력 +15%', mod: { dmg: 1.15 } },
+    { id: 'haste', word: '빠른 손놀림', desc: '내 유닛 공격 속도 +15%', mod: { rate: 1.15 } },
+    { id: 'boots', word: '질풍 장화', desc: '내 유닛 이동 속도 +35%, 체력 +10%', mod: { speed: 1.35, hp: 1.1 } },
+    { id: 'twin', word: '쌍둥이 소환', desc: '병사, 궁수, 방패병이 70% 확률로 한 마리 더 나옴', twin: 0.7 },
+    { id: 'horde', word: '인해전술', desc: '병력 한도 +10, 병사·궁수·방패병 체력과 공격력 +40%', cap: 10, only: low, mod: { hp: 1.4, dmg: 1.4 } },
+    { id: 'giant', word: '거인의 힘', desc: '40타 이상 상위 유닛 체력 +15%, 공격력 +12%', only: high, mod: { hp: 1.15, dmg: 1.12 } },
+    { id: 'sniper', word: '꿰뚫는 명사수', desc: '원거리 유닛 사거리 +15%, 공격력 +10%', only: far, mod: { range: 1.15, dmg: 1.1 } },
+    { id: 'leech', word: '흡혈의 이빨', desc: '적에게 준 피해의 15%만큼 체력 회복', leech: 0.15 },
+    { id: 'blast', word: '최후의 폭발', desc: '내 유닛이 죽을 때 폭발해 주변 적에게 피해', blast: 1 },
+    { id: 'siege', word: '성벽 파괴자', desc: '성에 주는 피해 2배, 내 유닛 공격력 +8%', siege: 2, mod: { dmg: 1.08 } },
+    { id: 'drill', word: '정예 훈련', desc: '정예가 10번이 아니라 5번 연속마다 나옴', elite: 5 },
+    { id: 'focus', word: '흔들림 없는 집중', desc: '오타가 나도 연속 기록이 끊기지 않고, 내 유닛 공격력 +12%', focus: true, mod: { dmg: 1.12 } },
+    { id: 'repair', word: '성벽 긴급 보수', desc: '우리 성 체력 30% 즉시 회복, 내 유닛 체력 +10%', repair: 0.3, mod: { hp: 1.1 } },
+    { id: 'guard', word: '철벽 수비대', desc: '우리 성의 화살 피해 +100%, 성 체력 8% 회복', guard: 1, repair: 0.08 },
+    { id: 'regen', word: '재생의 숨결', desc: '내 유닛이 매초 체력 1% 회복', regen: 0.01 }
+  ];
+  AUGS.forEach((a, i) => { a.index = i; a.keys = keys(a.word); });
+  const AUG_TIMES = [15, 75, 150, 240]; // 증강이 나오는 시각(초)
+  const AUG_WAIT = 25;                  // 이 시간 안에 안 고르면 자동 선택
+
   const WORLD = { w: 3000, h: 1800 };
   const CASTLES = [{ x: 380, y: 400 }, { x: 2620, y: 1400 }]; // 11시, 5시
   const CASTLE_R = 105;
@@ -92,26 +117,62 @@
       this.pending = [];
       this.events = [];
       this.over = null;
+      this.guard = [1, 1];
+      this.round = 0;
       this.maxHp = 3200 + 2400 * (size - 1);
       this.castles = [0, 1].map(team => ({ team, castle: true, x: CASTLES[team].x, y: CASTLES[team].y, r: CASTLE_R, hp: this.maxHp, cool: 0 }));
       let b = Math.floor(Math.random() * BOT_NAMES.length);
       this.players = players.map((p, i) => ({
         index: i, name: p.name || BOT_NAMES[b++ % BOT_NAMES.length], team: p.team, bot: p.bot || null,
         strokes: 0, summons: 0, kills: 0, misses: 0, combo: 0, best: 0, count: 0,
-        budget: 90, budgetAt: 0, plan: null
+        budget: 90, budgetAt: 0, plan: null, augs: [], offer: null, offerEnd: 0, botPick: 0
       }));
+    }
+
+    // 이번 차례의 증강 3장을 모두에게 나눠 준다
+    offerAugs() {
+      this.round++;
+      for (const p of this.players) {
+        const pool = AUGS.filter(a => !p.augs.includes(a)), out = [];
+        while (out.length < 3 && pool.length) out.push(pool.splice(Math.floor(Math.random() * pool.length), 1)[0]);
+        p.offer = out; p.offerEnd = this.time + AUG_WAIT; p.botPick = this.time + rnd(2, 6);
+      }
+    }
+    pickAug(p, a) {
+      p.offer = null; p.augs.push(a);
+      this.events.push(['g', p.index, a.index]);
+      if (a.repair) { const c = this.castles[p.team]; c.hp = Math.min(this.maxHp, c.hp + this.maxHp * a.repair); }
+      if (a.guard) this.guard[p.team] += a.guard;
+      for (const u of this.units) if (u.owner === p.index && u.hp > 0) this.refresh(u);
+    }
+    sum(owner, key) { let n = 0; const p = this.players[owner]; if (p) for (const a of p.augs) n += a[key] || 0; return n; }
+    // 정예 여부와 증강을 반영해 유닛의 실제 능력치를 다시 계산한다
+    refresh(a) {
+      const u = a.u, m = { hp: a.elite ? 1.6 : 1, dmg: a.elite ? 1.4 : 1, rate: 1, speed: 1, range: 1 }, p = this.players[a.owner];
+      a.siege = u.castle || 1; a.leech = this.sum(a.owner, 'leech'); a.regen = this.sum(a.owner, 'regen');
+      if (p) for (const g of p.augs) {
+        if (g.siege) a.siege *= g.siege;
+        if (g.mod && (!g.only || g.only(u))) for (const k in g.mod) m[k] *= g.mod[k];
+      }
+      const max = Math.round(u.hp * m.hp);
+      a.hp = a.maxHp ? a.hp * max / a.maxHp : max; a.maxHp = max;
+      a.dmg = u.dmg * m.dmg; a.cd = u.cd / m.rate; a.speed = u.speed * m.speed; a.range = u.range * (u.shot ? m.range : 1);
     }
 
     // 플레이어가 엔터를 누른 문장
     command(pi, text) {
       const p = this.players[pi];
       if (!p || this.over) return { ok: false, reason: 'over' };
-      const u = BY_KEYS.get(keys(text).replace(/ $/, ''));
+      const typed = keys(text).replace(/ $/, ''), aug = p.offer && p.offer.find(a => a.keys === typed);
+      if (aug) { this.pickAug(p, aug); return { ok: true, aug: aug.index, combo: p.combo }; }
+      const u = BY_KEYS.get(typed);
       if (!u) {
-        p.combo = 0; p.misses++;
-        return { ok: false, reason: 'miss', combo: 0 };
+        if (!p.augs.some(a => a.focus)) p.combo = 0;
+        p.misses++;
+        return { ok: false, reason: 'miss', combo: p.combo };
       }
-      if (p.count >= CAP) return { ok: false, reason: 'cap', combo: p.combo };
+      const cap = CAP + this.sum(pi, 'cap');
+      if (p.count >= cap) return { ok: false, reason: 'cap', combo: p.combo };
       // 사람이 칠 수 없는 속도(분당 1500타 이상)는 막는다
       p.budget = Math.min(90, p.budget + (this.time - p.budgetAt) * 25);
       p.budgetAt = this.time;
@@ -119,19 +180,20 @@
       p.budget -= u.strokes;
       p.combo++; p.best = Math.max(p.best, p.combo);
       p.strokes += u.strokes; p.summons++;
-      const elite = p.combo % ELITE_EVERY === 0;
+      const elite = p.combo % (this.sum(pi, 'elite') || ELITE_EVERY) === 0;
       this.spawn(u, p.team, pi, elite);
+      if (low(u) && p.count < cap && Math.random() < this.sum(pi, 'twin')) this.spawn(u, p.team, pi, false);
       return { ok: true, unit: u.index, elite, combo: p.combo, strokes: u.strokes };
     }
 
     spawn(u, team, owner, elite) {
       const dir = team ? -1 : 1, lane = rnd(-190, 190), c = CASTLES[team], out = CASTLE_R + 25;
-      const hp = Math.round(u.hp * (elite ? 1.6 : 1));
       const unit = {
         id: this.nextId++, u, team, owner, elite: !!elite, lane, r: u.r * (elite ? 1.2 : 1),
         x: c.x + UX * out * dir - UY * lane * 0.45, y: c.y + UY * out * dir + UX * lane * 0.45,
-        hp, maxHp: hp, dmg: u.dmg * (elite ? 1.4 : 1), cool: rnd(0, 0.3), target: null, look: rnd(0, 0.3), dir
+        hp: 0, maxHp: 0, cool: rnd(0, 0.3), target: null, look: rnd(0, 0.3), dir
       };
+      this.refresh(unit);
       this.units.push(unit);
       if (this.players[owner]) this.players[owner].count++;
       return unit;
@@ -149,6 +211,11 @@
         this.events.push(['d', target.u.index, target.team, Math.round(target.x), Math.round(target.y)]);
         if (this.players[target.owner]) this.players[target.owner].count--;
         if (this.players[owner]) this.players[owner].kills++;
+        if (this.sum(target.owner, 'blast')) {
+          const R = 60 + target.r, dmg = 10 + target.maxHp * 0.06;
+          this.events.push(['x', Math.round(target.x), Math.round(target.y), Math.round(R)]);
+          for (const e of this.units) if (e.team !== target.team && e.hp > 0 && Math.hypot(e.x - target.x, e.y - target.y) < R + e.r) this.hurt(e, dmg, target.owner);
+        }
       }
     }
 
@@ -158,8 +225,9 @@
     }
 
     // 도착 지점에 피해를 준다. 광역이면 중심은 100%, 나머지는 50%.
-    impact(team, owner, target, x, y, dmg, splash, castleMul) {
+    impact(team, owner, target, x, y, dmg, splash, castleMul, from) {
       if (target.hp > 0) this.hurt(target, dmg, owner, castleMul);
+      if (from && from.leech && from.hp > 0) from.hp = Math.min(from.maxHp, from.hp + dmg * from.leech);
       if (!splash) return;
       for (const e of this.units) {
         if (e.team === team || e === target || e.hp <= 0) continue;
@@ -170,16 +238,16 @@
 
     attack(a, t) {
       const u = a.u;
-      a.cool = u.cd * rnd(0.93, 1.07);
+      a.cool = a.cd * rnd(0.93, 1.07);
       const x = t.castle ? t.x - UX * a.dir * CASTLE_R * 0.6 : t.x, y = t.castle ? t.y - UY * a.dir * CASTLE_R * 0.6 : t.y;
       this.events.push(['a', a.id]);
       if (u.shot) {
         const speed = u.shot === 'bolt' ? 3000 : u.shot === 'rock' ? 330 : u.shot === 'arrow' ? 620 : 480;
         const d = Math.max(0.06, Math.hypot(x - a.x, y - a.y) / speed);
         this.events.push(['s', u.shot, Math.round(a.x), Math.round(a.y), Math.round(x), Math.round(y), +d.toFixed(2), u.splash || 0]);
-        this.pending.push({ at: this.time + d, team: a.team, owner: a.owner, t, x, y, dmg: a.dmg, splash: u.splash, castle: u.castle });
+        this.pending.push({ at: this.time + d, team: a.team, owner: a.owner, t, x, y, dmg: a.dmg, splash: u.splash, castle: a.siege, from: a });
       } else {
-        this.impact(a.team, a.owner, t, x, y, a.dmg, u.splash, u.castle);
+        this.impact(a.team, a.owner, t, x, y, a.dmg, u.splash, a.siege, a);
         if (u.id === 'golem') this.events.push(['x', Math.round(a.x + a.dir * 30), Math.round(a.y), u.splash]);
       }
     }
@@ -188,7 +256,11 @@
       if (this.over) return;
       this.time += dt;
       const units = this.units;
-      for (const p of this.players) if (p.bot) this.think(p, dt);
+      if (this.time >= AUG_TIMES[this.round]) this.offerAugs();
+      for (const p of this.players) {
+        if (p.offer && this.time >= (p.bot ? Math.min(p.botPick, p.offerEnd) : p.offerEnd)) this.pickAug(p, p.offer[Math.floor(Math.random() * p.offer.length)]);
+        if (p.bot) this.think(p, dt);
+      }
 
       // 날아가던 공격 도착
       if (this.pending.length) {
@@ -197,7 +269,7 @@
           this.pending = this.pending.filter(q => q.at > this.time);
           for (const q of due) {
             const alive = q.t.hp > 0 && !q.t.castle;
-            this.impact(q.team, q.owner, q.t, alive ? q.t.x : q.x, alive ? q.t.y : q.y, q.dmg, q.splash, q.castle);
+            this.impact(q.team, q.owner, q.t, alive ? q.t.x : q.x, alive ? q.t.y : q.y, q.dmg, q.splash, q.castle, q.from);
           }
         }
       }
@@ -205,11 +277,12 @@
       for (const a of units) {
         if (a.hp <= 0) continue;
         a.cool -= dt; a.look -= dt;
+        if (a.regen) a.hp = Math.min(a.maxHp, a.hp + a.maxHp * a.regen * dt);
         const enemyCastle = this.castles[1 - a.team];
         if (a.look <= 0 || (a.target && a.target.hp <= 0)) {
           a.look = 0.3;
           a.target = null;
-          let best = Math.max(260, a.u.range + 60);
+          let best = Math.max(260, a.range + 60);
           for (const e of units) {
             if (e.team === a.team || e.hp <= 0) continue;
             const d = Math.hypot(e.x - a.x, e.y - a.y) - e.r;
@@ -217,18 +290,18 @@
           }
           const dc = Math.hypot(enemyCastle.x - a.x, enemyCastle.y - a.y) - CASTLE_R;
           // 투석기는 사거리에 성이 들어오면 성을 먼저 친다
-          if (dc < best || (a.u.id === 'catapult' && dc < a.u.range)) a.target = enemyCastle;
+          if (dc < best || (a.u.id === 'catapult' && dc < a.range)) a.target = enemyCastle;
         }
         if (a.u.heal && a.cool <= 0) {
           let worst = 0.98, who = null;
           for (const f of units) {
             if (f.team !== a.team || f === a || f.hp <= 0) continue;
             const q = f.hp / f.maxHp;
-            if (q < worst && Math.hypot(f.x - a.x, f.y - a.y) < a.u.range) { worst = q; who = f; }
+            if (q < worst && Math.hypot(f.x - a.x, f.y - a.y) < a.range) { worst = q; who = f; }
           }
           if (who) {
             who.hp = Math.min(who.maxHp, who.hp + a.u.heal * (a.elite ? 1.4 : 1));
-            a.cool = a.u.cd;
+            a.cool = a.cd;
             this.events.push(['a', a.id], ['h', Math.round(who.x), Math.round(who.y)]);
           }
         }
@@ -236,7 +309,7 @@
         let gx, gy;
         if (t) {
           const dx = t.x - a.x, dy = t.y - a.y, d = Math.hypot(dx, dy) || 1;
-          if (d - t.r - a.r <= a.u.range) {
+          if (d - t.r - a.r <= a.range) {
             if (a.cool <= 0) this.attack(a, t);
             continue;
           }
@@ -249,7 +322,7 @@
           gx = UX * a.dir - UY * fix; gy = UY * a.dir + UX * fix;
           const g = Math.hypot(gx, gy); gx /= g; gy /= g;
         }
-        a.x += gx * a.u.speed * dt; a.y += gy * a.u.speed * dt;
+        a.x += gx * a.speed * dt; a.y += gy * a.speed * dt;
       }
 
       // 같은 편끼리 겹치지 않게 밀어낸다
@@ -281,7 +354,7 @@
         if (!t) continue;
         c.cool = 0.8 / this.size;
         this.events.push(['s', 'arrow', c.x, c.y - 120, Math.round(t.x), Math.round(t.y), 0.3, 0]);
-        this.pending.push({ at: this.time + 0.3, team: c.team, owner: -1, t, x: t.x, y: t.y, dmg: 26 });
+        this.pending.push({ at: this.time + 0.3, team: c.team, owner: -1, t, x: t.x, y: t.y, dmg: 26 * this.guard[c.team] });
       }
 
       this.units = units.filter(u => u.hp > 0);
@@ -316,7 +389,7 @@
         time: +this.time.toFixed(1),
         hp: this.castles.map(c => Math.ceil(c.hp)), max: this.maxHp,
         u: this.units.map(a => [a.id, a.u.index, a.team, a.owner, Math.round(a.x), Math.round(a.y), Math.max(1, Math.round(a.hp / a.maxHp * 100)), a.elite ? 1 : 0, a.target && a.target.x < a.x ? -1 : a.target ? 1 : a.dir]),
-        p: this.players.map(p => [p.name, p.team, p.bot ? 1 : 0, p.strokes, p.summons, p.kills, p.best, p.count, p.misses]),
+        p: this.players.map(p => [p.name, p.team, p.bot ? 1 : 0, p.strokes, p.summons, p.kills, p.best, p.count, p.misses, p.augs.map(a => a.index), p.offer ? p.offer.map(a => a.index) : 0, p.offer ? Math.max(0, Math.ceil(p.offerEnd - this.time)) : 0, CAP + this.sum(p.index, 'cap')]),
         e: this.events, over: this.over
       };
       this.events = [];
@@ -324,5 +397,5 @@
     }
   }
 
-  return { Game, UNITS, WORLD, CASTLES, CASTLE_R, LEN, UX, UY, CAP, ELITE_EVERY, SUDDEN, LIMIT, DIFF, keys, strokes, jamo, progress };
+  return { Game, UNITS, AUGS, AUG_WAIT, WORLD, CASTLES, CASTLE_R, LEN, UX, UY, CAP, ELITE_EVERY, SUDDEN, LIMIT, DIFF, keys, strokes, jamo, progress };
 });

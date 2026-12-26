@@ -2,7 +2,7 @@
 (function () {
   'use strict';
   const $ = id => document.getElementById(id);
-  const { UNITS, DIFF } = Sim;
+  const { UNITS, DIFF, AUGS } = Sim;
   const store = { get: (k, d) => { try { return localStorage.getItem('tw_' + k) || d; } catch { return d; } }, set: (k, v) => { try { localStorage.setItem('tw_' + k, v); } catch { /* 저장 불가 환경 */ } } };
   const view = new View($('field'), null);
   const input = $('type');
@@ -69,19 +69,48 @@
     let n = 0; const ends = [...u.word].map(ch => (n += Sim.jamo(ch).length));
     return { u, li, cv, w, ends };
   });
+  const typedPart = (el, word, ends, n) => { const done = ends.filter(e => e <= n).length, m = document.createElement('mark'); m.textContent = word.slice(0, done); el.replaceChildren(m, word.slice(done)); };
   function hint() {
     const raw = input.value, k = Sim.keys(raw); let any = false;
+    for (const c of augCards) {
+      const hit = !!k && (c.a.keys.startsWith(k) || k === c.a.keys + ' ');
+      any = any || hit; c.b.classList.toggle('hit', hit);
+      if (hit) typedPart(c.t, c.a.word, c.ends, k.length); else c.t.textContent = c.a.word;
+    }
     for (const c of cards) {
       const hit = k && (c.u.keys.startsWith(k) || k === c.u.keys + ' ');
       any = any || hit;
       c.li.classList.toggle('dim', !!k && !hit); c.li.classList.toggle('hit', !!hit);
       if (hit) {
-        const done = c.ends.filter(e => e <= k.length).length, m = document.createElement('mark');
-        m.textContent = c.u.word.slice(0, done); c.w.replaceChildren(m, c.u.word.slice(done));
+        typedPart(c.w, c.u.word, c.ends, k.length);
       } else c.w.textContent = c.u.word;
     }
     if (k && !any) for (const c of cards) c.li.classList.remove('dim');
     input.classList.toggle('bad', !!k && !any);
+  }
+
+  // ---------- 증강 ----------
+  let augCards = [], offerKey = '', ownedKey = '', cap = Sim.CAP;
+  function paintAugs(p) {
+    const offer = (p && p[10]) || [], key = offer.join(), owned = p ? p[9].join() : '';
+    cap = p ? p[12] : Sim.CAP;
+    if (key !== offerKey) {
+      offerKey = key;
+      augCards = offer.map(i => {
+        const a = AUGS[i], b = document.createElement('button'), t = document.createElement('strong'), d = document.createElement('span');
+        let n = 0; const ends = [...a.word].map(ch => (n += Sim.jamo(ch).length));
+        d.textContent = a.desc; b.append(t, d); b.onclick = () => { command(a.word, 0); input.focus(); };
+        return { a, b, t, ends };
+      });
+      $('augCards').replaceChildren(...augCards.map(c => c.b)); $('augs').hidden = !offer.length;
+      if (offer.length) sfx.elite();
+      hint();
+    }
+    if (offer.length) $('augLeft').textContent = p[11] + '초';
+    if (owned !== ownedKey) {
+      ownedKey = owned;
+      $('myAugs').replaceChildren(...(p ? p[9] : []).map(i => { const li = document.createElement('li'); li.textContent = AUGS[i].word; li.title = AUGS[i].desc; return li; }));
+    }
   }
 
   // ---------- 타자 입력 ----------
@@ -104,18 +133,22 @@
     if (performance.now() < startAt) return;
     const ms = typeFrom ? performance.now() - typeFrom : 0;
     input.value = ''; typeFrom = 0; hint();
+    command(text, ms);
+  }
+  function command(text, ms) {
     sentKeys.push(ms);
-    if (online) net({ t: 'cmd', text }); else if (local) ack(local.game.command(me, text));
+    if (online) net({ t: 'cmd', text }); else if (local) ack(local.game.command(me, text)); else sentKeys.pop();
   }
   function ack(r) {
     const ms = sentKeys.shift() || 0;
+    if (r.ok && r.aug !== undefined) { sfx.elite(); return; }
     if (r.ok) {
       const c = cards[r.unit]; c.li.classList.remove('pop'); void c.li.offsetWidth; c.li.classList.add('pop');
       if (ms > 60) { speed.keys += r.strokes; speed.ms += ms; $('cpm').textContent = Math.round(speed.keys / speed.ms * 60000); }
       if (r.elite) { sfx.elite(); feed(`정예 ${c.u.word} 출격!`, 'elite'); } else { sfx.ok(Math.min(12, r.combo)); feed(`${c.u.word} 출격`); }
     } else if (r.reason !== 'over') {
       sfx.bad(); input.classList.remove('shake'); void input.offsetWidth; input.classList.add('shake');
-      feed({ miss: '오타! 연속 기록이 끊겼습니다', cap: `병력이 가득 찼습니다 (${Sim.CAP})`, fast: '너무 빠릅니다. 잠시 뒤 다시 치세요' }[r.reason] || '');
+      feed({ miss: r.combo ? '오타! 연속 기록은 지켰습니다' : '오타! 연속 기록이 끊겼습니다', cap: `병력이 가득 찼습니다 (${cap})`, fast: '너무 빠릅니다. 잠시 뒤 다시 치세요' }[r.reason] || '');
     }
     if (r.combo !== undefined) $('combo').textContent = r.combo;
   }
@@ -149,7 +182,7 @@
     $('nameA').textContent = t ? '파랑 성' : '파랑 성 (우리)'; $('nameB').textContent = t ? '빨강 성 (우리)' : '빨강 성';
     $('cpm').textContent = $('combo').textContent = '0'; $('army').textContent = `0/${Sim.CAP}`; $('clock').textContent = '0:00'; $('clock').className = '';
     ['A', 'B'].forEach(k => { $('hp' + k).style.transform = ''; $('num' + k).textContent = ''; });
-    $('feed').replaceChildren(); input.value = ''; hint(); show('game');
+    paintAugs(null); $('feed').replaceChildren(); input.value = ''; hint(); show('game');
     startAt = performance.now() + count * 1000; bannerN = -1;
   }
   let bannerN = -1, bannerUntil = 0;
@@ -165,7 +198,9 @@
     lastSnap = s;
     ['A', 'B'].forEach((k, i) => { $('hp' + k).style.transform = `scaleX(${s.hp[i] / s.max})`; $('num' + k).textContent = s.hp[i].toLocaleString(); });
     const sec = Math.floor(s.time); $('clock').textContent = `${Math.floor(sec / 60)}:${String(sec % 60).padStart(2, '0')}`;
-    if (s.p[me]) $('army').textContent = `${s.p[me][7]}/${Sim.CAP}`;
+    if (s.p[me]) $('army').textContent = `${s.p[me][7]}/${s.p[me][12]}`;
+    paintAugs(s.p[me]);
+    for (const e of s.e) if (e[0] === 'g') feed(`${e[1] === me ? '내' : s.p[e[1]][0]} 증강: ${AUGS[e[2]].word}`, e[1] === me ? 'elite' : '');
     if (!hot && s.time > Sim.SUDDEN) { hot = true; $('clock').className = 'hot'; $('banner').textContent = '총공격!'; bannerUntil = performance.now() + 2200; feed('성의 방어가 멈추고 성이 받는 피해가 커집니다', 'elite'); }
     if (s.over) finish(s);
   }
@@ -176,6 +211,7 @@
     $('score').replaceChildren(...s.p.map((p, i) => ({ p, i })).sort((a, b) => a.p[1] - b.p[1] || b.p[3] - a.p[3]).map(({ p, i }) => {
       const tr = document.createElement('tr'); tr.className = (p[1] ? 'red' : '') + (i === me ? ' me' : '');
       for (const v of [p[0] + (p[2] ? ' (컴퓨터)' : ''), p[3], p[4], p[5], p[6]]) { const td = document.createElement('td'); td.textContent = typeof v === 'number' ? v.toLocaleString() : v; tr.append(td); }
+      const au = document.createElement('td'); au.className = 'augs'; au.textContent = p[9].map(i => AUGS[i].word).join(', '); tr.append(au);
       return tr;
     }));
     const mine = s.p[me], cpm = speed.ms ? Math.round(speed.keys / speed.ms * 60000) : 0;
