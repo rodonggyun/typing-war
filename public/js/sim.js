@@ -47,16 +47,16 @@
   const UNITS = [
     { id: 'soldier', word: '병사', role: '기본 보병', hp: 145, dmg: 15, cd: 0.9, range: 14, speed: 88, r: 15 },
     { id: 'archer', word: '궁수', role: '원거리', hp: 76, dmg: 16, cd: 1.25, range: 190, speed: 82, r: 14, shot: 'arrow' },
-    { id: 'shield', word: '방패병', gold: 5, role: '단단한 방어', hp: 540, dmg: 16, cd: 1.1, range: 15, speed: 72, r: 18 },
-    { id: 'mage', word: '불꽃 마법사', gold: 15, role: '광역 마법', hp: 240, dmg: 49, cd: 1.6, range: 210, speed: 74, r: 15, shot: 'fire', splash: 62 },
-    { id: 'cavalry', word: '돌격 기마병', gold: 20, stone: 1, role: '빠른 돌파', hp: 530, dmg: 53, cd: 0.95, range: 22, speed: 150, r: 24 },
-    { id: 'healer', word: '치유의 성직자', gold: 25, stone: 2, role: '아군 회복', hp: 620, dmg: 37, cd: 1.0, range: 170, speed: 78, r: 15, shot: 'holy', heal: 62 },
-    { id: 'berserker', word: '넓적도끼 광전사', gold: 25, stone: 2, role: '주변 휩쓸기', hp: 770, dmg: 63, cd: 1.0, range: 22, speed: 98, r: 20, splash: 46 },
-    { id: 'catapult', word: '성벽을 부수는 투석기', gold: 35, stone: 3, role: '건물 공격 3배', hp: 620, dmg: 115, cd: 3.2, range: 330, speed: 50, r: 27, shot: 'rock', splash: 50, castle: 3 },
-    { id: 'wolf', word: '핏빛 발톱을 번뜩이는 늑대인간', gold: 70, big: 1, role: '초고속 공격', hp: 940, dmg: 55, cd: 0.5, range: 20, speed: 135, r: 23, castle: 1.2 },
-    { id: 'blade', word: '번개처럼 꿰뚫는 흑철의 마검사', gold: 120, big: 2, role: '번개 광역', hp: 1420, dmg: 95, cd: 0.9, range: 120, speed: 100, r: 20, shot: 'bolt', splash: 38, castle: 1.2 },
-    { id: 'golem', word: '긴 잠에서 깨어나 땅을 뒤흔드는 고대 골렘', gold: 200, big: 3, role: '초대형 방벽', hp: 3700, dmg: 172, cd: 1.7, range: 32, speed: 52, r: 40, splash: 55, castle: 1.6 },
-    { id: 'dragon', word: '붉은 하늘을 찢고 내려온 불멸의 화염 드래곤', gold: 300, big: 4, role: '최강의 화염', hp: 4000, dmg: 232, cd: 1.35, range: 180, speed: 92, r: 42, shot: 'breath', splash: 78, castle: 1.3 }
+    { id: 'shield', word: '방패병', gold: 5, role: '단단한 방어', hp: 830, dmg: 25, cd: 1.1, range: 15, speed: 72, r: 18 },
+    { id: 'mage', word: '불꽃 마법사', gold: 15, role: '광역 마법', hp: 330, dmg: 68, cd: 1.6, range: 210, speed: 74, r: 15, shot: 'fire', splash: 62 },
+    { id: 'cavalry', word: '돌격 기마병', gold: 20, stone: 1, role: '빠른 돌파', hp: 800, dmg: 80, cd: 0.95, range: 22, speed: 150, r: 24 },
+    { id: 'healer', word: '치유의 성직자', gold: 25, stone: 2, role: '아군 회복', hp: 710, dmg: 43, cd: 1.0, range: 170, speed: 78, r: 15, shot: 'holy', heal: 62 },
+    { id: 'berserker', word: '넓적도끼 광전사', gold: 25, stone: 2, role: '주변 휩쓸기', hp: 1110, dmg: 91, cd: 1.0, range: 22, speed: 98, r: 20, splash: 46 },
+    { id: 'catapult', word: '성벽을 부수는 투석기', gold: 35, stone: 3, role: '건물 공격 3배', hp: 750, dmg: 139, cd: 3.2, range: 330, speed: 50, r: 27, shot: 'rock', splash: 50, castle: 3 },
+    { id: 'wolf', word: '핏빛 발톱을 번뜩이는 늑대인간', gold: 70, big: 1, role: '초고속 공격', hp: 1400, dmg: 82, cd: 0.5, range: 20, speed: 135, r: 23, castle: 1.2 },
+    { id: 'blade', word: '번개처럼 꿰뚫는 흑철의 마검사', gold: 120, big: 2, role: '번개 광역', hp: 1920, dmg: 128, cd: 0.9, range: 120, speed: 100, r: 20, shot: 'bolt', splash: 38, castle: 1.2 },
+    { id: 'golem', word: '긴 잠에서 깨어나 땅을 뒤흔드는 고대 골렘', gold: 200, big: 3, role: '초대형 방벽', hp: 4120, dmg: 194, cd: 1.7, range: 32, speed: 52, r: 40, splash: 55, castle: 1.6 },
+    { id: 'dragon', word: '붉은 하늘을 찢고 내려온 불멸의 화염 드래곤', gold: 300, big: 4, role: '최강의 화염', hp: 3350, dmg: 194, cd: 1.35, range: 180, speed: 92, r: 42, shot: 'breath', splash: 78, castle: 1.3 }
   ];
   UNITS.forEach((u, i) => { u.index = i; u.keys = keys(u.word); u.strokes = strokes(u.word); });
   const BY_KEYS = new Map(UNITS.map(u => [u.keys, u]));
@@ -95,12 +95,12 @@
     { id: 'sniper', word: '꿰뚫는 명사수', desc: '원거리 유닛 사거리 +15%, 공격력 +15%', only: far, mod: { range: 1.15, dmg: 1.15 } },
     { id: 'leech', word: '흡혈의 이빨', desc: '적에게 준 피해의 15%만큼 체력 회복', leech: 0.15 },
     { id: 'blast', word: '최후의 폭발', desc: '내 유닛이 죽을 때 폭발해 주변 적에게 피해', blast: 1 },
-    { id: 'siege', word: '성벽 파괴자', desc: '건물에 주는 피해 +70%, 내 유닛 공격력 +5%', siege: 1.7, mod: { dmg: 1.05 } },
-    { id: 'drill', word: '정예 훈련', desc: '정예가 10번이 아니라 6번 연속마다 나옴', elite: 6 },
+    { id: 'siege', word: '성벽 파괴자', desc: '건물에 주는 피해 +40%, 내 유닛 공격력 +5%', siege: 1.4, mod: { dmg: 1.05 } },
+    { id: 'drill', word: '정예 훈련', desc: '정예가 10번이 아니라 7번 연속마다 나옴', elite: 7 },
     { id: 'focus', word: '흔들림 없는 집중', desc: '오타가 나도 연속 기록이 끊기지 않고, 내 유닛 공격력 +12%', focus: true, mod: { dmg: 1.12 } },
-    { id: 'repair', word: '성벽 긴급 보수', desc: '남아 있는 우리 건물 체력 +25%, 내 유닛 체력 +10%', repair: 0.25, mod: { hp: 1.1 } },
+    { id: 'repair', word: '성벽 긴급 보수', desc: '남아 있는 우리 건물 체력 +12%, 내 유닛 체력 +10%', repair: 0.12, mod: { hp: 1.1 } },
     { id: 'guard', word: '철벽 수비대', desc: '우리 주둔군 공격력 +60%, 남아 있는 건물 체력 +15%', guard: 0.6, repair: 0.15 },
-    { id: 'regen', word: '재생의 숨결', desc: '내 유닛이 매초 체력 1% 회복', regen: 0.01 }
+    { id: 'regen', word: '재생의 숨결', desc: '내 유닛이 매초 체력 0.6% 회복', regen: 0.006 }
   ];
   AUGS.forEach((a, i) => { a.index = i; a.keys = keys(a.word); });
   // 주문: '주문'을 치고 이름을 고른 뒤 긴 글을 끝까지 치면 발동한다
@@ -120,9 +120,9 @@
   const CASTLE_R = 105;
   // 부수는 순서대로. at: 자기 성에서 떨어진 거리, dmg: 주둔군 공격력(병사 체력 145), range: 주둔군 사거리
   const STRUCTS = [
-    { id: 'wall', name: '방벽', at: 820, r: 22, hp: 900, dmg: 75, cd: 2.6, range: 200, shot: 'arrow' },      // 병사 두 방
-    { id: 'outpost', name: '전진기지', at: 440, r: 70, hp: 1300, dmg: 150, cd: 3.2, range: 200, shot: 'arrow' }, // 병사 한 방
-    { id: 'castle', name: '성', at: 0, r: CASTLE_R, hp: 1800, dmg: 150, cd: 4, range: 230, shot: 'fire', splash: 90 } // 한 방, 광역
+    { id: 'wall', name: '방벽', at: 820, r: 22, hp: 9000, dmg: 75, cd: 2.6, range: 200, shot: 'arrow' },      // 병사 두 방
+    { id: 'outpost', name: '전진기지', at: 440, r: 70, hp: 13000, dmg: 150, cd: 3.2, range: 200, shot: 'arrow' }, // 병사 한 방
+    { id: 'castle', name: '성', at: 0, r: CASTLE_R, hp: 18000, dmg: 150, cd: 4, range: 230, shot: 'fire', splash: 90 } // 한 방, 광역
   ];
   const WALL_HALF = 210; // 방벽 길이의 절반
   const DX = CASTLES[1].x - CASTLES[0].x, DY = CASTLES[1].y - CASTLES[0].y;
@@ -131,8 +131,8 @@
   const CAP = 30;             // 한 팀이 동시에 거느릴 수 있는 유닛 수
   const FREE_CAP = 10;        // 그중 무료 유닛(병사+궁수)의 한도
   const ELITE_EVERY = 10;     // 연속 성공 10번마다 정예
-  const SUDDEN = 480;         // 총공격 시작(초)
-  const LIMIT = 900;          // 제한 시간(초)
+  const SUDDEN = 720;         // 총공격 시작(초)
+  const LIMIT = 1200;          // 제한 시간(초)
   const DIFF = {
     easy: { name: '쉬움', cpm: 90, err: 0.12, think: [1.2, 2.6] },
     normal: { name: '보통', cpm: 190, err: 0.08, think: [0.7, 1.5] },
