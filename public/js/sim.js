@@ -47,16 +47,16 @@
   const UNITS = [
     { id: 'soldier', word: '병사', role: '기본 보병', hp: 145, dmg: 15, cd: 0.9, range: 14, speed: 88, r: 15 },
     { id: 'archer', word: '궁수', role: '원거리', hp: 76, dmg: 16, cd: 1.25, range: 190, speed: 82, r: 14, shot: 'arrow' },
-    { id: 'shield', word: '방패병', gold: 5, role: '단단한 방어', hp: 830, dmg: 25, cd: 1.1, range: 15, speed: 72, r: 18 },
-    { id: 'mage', word: '불꽃 마법사', gold: 15, role: '광역 마법', hp: 330, dmg: 68, cd: 1.6, range: 210, speed: 74, r: 15, shot: 'fire', splash: 62 },
-    { id: 'cavalry', word: '돌격 기마병', gold: 20, stone: 1, role: '빠른 돌파', hp: 800, dmg: 80, cd: 0.95, range: 22, speed: 150, r: 24 },
-    { id: 'healer', word: '치유의 성직자', gold: 25, stone: 2, role: '아군 회복', hp: 710, dmg: 43, cd: 1.0, range: 170, speed: 78, r: 15, shot: 'holy', heal: 62 },
-    { id: 'berserker', word: '넓적도끼 광전사', gold: 25, stone: 2, role: '주변 휩쓸기', hp: 1110, dmg: 91, cd: 1.0, range: 22, speed: 98, r: 20, splash: 46 },
-    { id: 'catapult', word: '성벽을 부수는 투석기', gold: 35, stone: 3, role: '건물 공격 3배', hp: 750, dmg: 139, cd: 3.2, range: 330, speed: 50, r: 27, shot: 'rock', splash: 50, castle: 3 },
-    { id: 'wolf', word: '핏빛 발톱을 번뜩이는 늑대인간', gold: 70, big: 1, role: '초고속 공격', hp: 1400, dmg: 82, cd: 0.5, range: 20, speed: 135, r: 23, castle: 1.2 },
-    { id: 'blade', word: '번개처럼 꿰뚫는 흑철의 마검사', gold: 120, big: 2, role: '번개 광역', hp: 1920, dmg: 128, cd: 0.9, range: 120, speed: 100, r: 20, shot: 'bolt', splash: 38, castle: 1.2 },
-    { id: 'golem', word: '긴 잠에서 깨어나 땅을 뒤흔드는 고대 골렘', gold: 200, big: 3, role: '초대형 방벽', hp: 4120, dmg: 194, cd: 1.7, range: 32, speed: 52, r: 40, splash: 55, castle: 1.6 },
-    { id: 'dragon', word: '붉은 하늘을 찢고 내려온 불멸의 화염 드래곤', gold: 300, big: 4, role: '최강의 화염', hp: 3350, dmg: 194, cd: 1.35, range: 180, speed: 92, r: 42, shot: 'breath', splash: 78, castle: 1.3 }
+    { id: 'shield', word: '방패병', gold: 5, role: '단단한 방어', hp: 920, dmg: 29, cd: 1.1, range: 15, speed: 72, r: 18 },
+    { id: 'mage', word: '불꽃 마법사', gold: 15, role: '광역 마법', hp: 380, dmg: 75, cd: 1.6, range: 210, speed: 74, r: 15, shot: 'fire', splash: 62 },
+    { id: 'cavalry', word: '돌격 기마병', gold: 20, stone: 1, role: '빠른 돌파', hp: 910, dmg: 88, cd: 0.95, range: 22, speed: 150, r: 24 },
+    { id: 'healer', word: '치유의 성직자', gold: 25, stone: 2, role: '아군 회복', hp: 920, dmg: 52, cd: 1.0, range: 170, speed: 78, r: 15, shot: 'holy', heal: 62 },
+    { id: 'berserker', word: '넓적도끼 광전사', gold: 25, stone: 2, role: '주변 휩쓸기', hp: 1255, dmg: 99, cd: 1.0, range: 22, speed: 98, r: 20, splash: 46 },
+    { id: 'catapult', word: '성벽을 부수는 투석기', gold: 35, stone: 3, role: '건물 공격 3배', hp: 880, dmg: 154, cd: 3.2, range: 330, speed: 50, r: 27, shot: 'rock', splash: 50, castle: 3 },
+    { id: 'wolf', word: '핏빛 발톱을 번뜩이는 늑대인간', gold: 70, big: 1, role: '초고속 공격', hp: 1510, dmg: 88, cd: 0.5, range: 20, speed: 135, r: 23, castle: 1.2 },
+    { id: 'blade', word: '번개처럼 꿰뚫는 흑철의 마검사', gold: 120, big: 2, role: '번개 광역', hp: 2110, dmg: 138, cd: 0.9, range: 120, speed: 100, r: 20, shot: 'bolt', splash: 38, castle: 1.2 },
+    { id: 'golem', word: '긴 잠에서 깨어나 땅을 뒤흔드는 고대 골렘', gold: 200, big: 3, role: '초대형 방벽', hp: 4615, dmg: 213, cd: 1.7, range: 32, speed: 52, r: 40, splash: 55, castle: 1.6 },
+    { id: 'dragon', word: '붉은 하늘을 찢고 내려온 불멸의 화염 드래곤', gold: 300, big: 4, role: '최강의 화염', hp: 3585, dmg: 206, cd: 1.35, range: 180, speed: 92, r: 42, shot: 'breath', splash: 78, castle: 1.3 }
   ];
   UNITS.forEach((u, i) => { u.index = i; u.keys = keys(u.word); u.strokes = strokes(u.word); });
 
@@ -88,7 +88,7 @@
     { id: 'score', word: '악보가 완성됐다!', desc: '세 주문을 내가 모두 쓴 뒤 드래곤을 부르면 15초 뒤 상대 건물 하나를 부수고 사라짐. 드래곤 3마리면 승리. 팀원이 주문을 쓰면 실패' },
     { id: 'lefty', word: '사실 나 왼손잡이야', desc: '유닛 이름을 거꾸로 쳐야 하는 대신 유닛 값이 절반' },
     { id: 'why', word: '네가 왜 거기서 나와', desc: '내 유닛이 상대 건물 바로 앞에서 나오고 건물에 주는 피해가 3배. 대신 우리 성을 지킬 수 없음' },
-    { id: 'fake', word: '진짜는 이 안에 있다', desc: '유닛을 부르면 가짜 4마리가 함께 나옴. 진짜의 체력 -10%' },
+    { id: 'fake', word: '진짜는 이 안에 있다', desc: '유닛을 부르면 한 대만 맞아도 사라지는 가짜 4마리가 함께 나옴' },
     { id: 'cat', word: '고양이가 키보드를 밟았다', desc: '20초마다 상대 한 명의 입력칸에 엉뚱한 글자 3개가 끼어듦. 60초마다 나에게도 끼어듦' },
     { id: 'bomb', word: '폭탄 돌리기', desc: '60초 뒤 터지는 폭탄을 상대에게 넘김. 문장을 치면 서로에게 넘어가고 시간은 계속 흐름. 터질 때 들고 있던 사람의 유닛이 모두 터짐' },
     { id: 'lotto', word: '로또 1등', desc: '로또 를 치면 100골드를 걸고 도박. 2배 25%, 5배 4%, 드래곤 5마리 1%' },
@@ -282,7 +282,6 @@
       const all = k => { for (const q in m) m[q] *= k; };
       if (a.hero) { m.hp = m.dmg = 1000; m.speed = 0.1; } else if (!a.turned) { // 넘어온 유닛은 원래 능력치 그대로
         if (a.mob) all(this.has(p, 'ally') ? 0.42 : 0.6); else if (this.has(p, 'ally')) all(0.7);
-        if (this.has(p, 'fake')) m.hp *= 0.9;
       }
       const max = a.fake ? 1 : Math.max(1, Math.round(u.hp * m.hp));
       a.hp = a.maxHp ? a.hp * max / a.maxHp : max; a.maxHp = max; a.siege = (u.castle || 1) * (this.has(p, 'why') && !a.hero && !a.turned ? 3 : 1);
