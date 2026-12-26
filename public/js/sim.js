@@ -47,16 +47,16 @@
   const UNITS = [
     { id: 'soldier', word: '병사', role: '기본 보병', hp: 145, dmg: 15, cd: 0.9, range: 14, speed: 88, r: 15 },
     { id: 'archer', word: '궁수', role: '원거리', hp: 76, dmg: 16, cd: 1.25, range: 190, speed: 82, r: 14, shot: 'arrow' },
-    { id: 'shield', word: '방패병', gold: 5, role: '단단한 방어', hp: 330, dmg: 13, cd: 1.1, range: 15, speed: 72, r: 18 },
-    { id: 'mage', word: '불꽃 마법사', gold: 15, role: '광역 마법', hp: 210, dmg: 44, cd: 1.6, range: 210, speed: 74, r: 15, shot: 'fire', splash: 62 },
+    { id: 'shield', word: '방패병', gold: 5, role: '단단한 방어', hp: 360, dmg: 14, cd: 1.1, range: 15, speed: 72, r: 18 },
+    { id: 'mage', word: '불꽃 마법사', gold: 15, role: '광역 마법', hp: 240, dmg: 49, cd: 1.6, range: 210, speed: 74, r: 15, shot: 'fire', splash: 62 },
     { id: 'cavalry', word: '돌격 기마병', gold: 20, stone: 1, role: '빠른 돌파', hp: 440, dmg: 45, cd: 0.95, range: 22, speed: 150, r: 24 },
-    { id: 'healer', word: '치유의 성직자', gold: 25, stone: 2, role: '아군 회복', hp: 460, dmg: 28, cd: 1.0, range: 170, speed: 78, r: 15, shot: 'holy', heal: 62 },
-    { id: 'berserker', word: '넓적도끼 광전사', gold: 25, stone: 2, role: '주변 휩쓸기', hp: 640, dmg: 56, cd: 1.0, range: 22, speed: 98, r: 20, splash: 46 },
-    { id: 'catapult', word: '성벽을 부수는 투석기', gold: 35, stone: 3, role: '성 공격 3배', hp: 600, dmg: 112, cd: 3.2, range: 330, speed: 50, r: 27, shot: 'rock', splash: 50, castle: 3 },
-    { id: 'wolf', word: '핏빛 발톱을 번뜩이는 늑대인간', gold: 70, big: 1, role: '초고속 공격', hp: 780, dmg: 50, cd: 0.5, range: 20, speed: 135, r: 23, castle: 1.2 },
-    { id: 'blade', word: '번개처럼 꿰뚫는 흑철의 마검사', gold: 120, big: 2, role: '번개 광역', hp: 1300, dmg: 88, cd: 0.9, range: 120, speed: 100, r: 20, shot: 'bolt', splash: 38, castle: 1.2 },
-    { id: 'golem', word: '긴 잠에서 깨어나 땅을 뒤흔드는 고대 골렘', gold: 200, big: 3, role: '초대형 방벽', hp: 3400, dmg: 160, cd: 1.7, range: 32, speed: 52, r: 40, splash: 55, castle: 1.6 },
-    { id: 'dragon', word: '붉은 하늘을 찢고 내려온 불멸의 화염 드래곤', gold: 300, big: 4, role: '최강의 화염', hp: 5200, dmg: 300, cd: 1.35, range: 180, speed: 92, r: 42, shot: 'breath', splash: 85, castle: 1.3 }
+    { id: 'healer', word: '치유의 성직자', gold: 25, stone: 2, role: '아군 회복', hp: 540, dmg: 33, cd: 1.0, range: 170, speed: 78, r: 15, shot: 'holy', heal: 62 },
+    { id: 'berserker', word: '넓적도끼 광전사', gold: 25, stone: 2, role: '주변 휩쓸기', hp: 640, dmg: 55, cd: 1.0, range: 22, speed: 98, r: 20, splash: 46 },
+    { id: 'catapult', word: '성벽을 부수는 투석기', gold: 35, stone: 3, role: '성 공격 3배', hp: 640, dmg: 122, cd: 3.2, range: 330, speed: 50, r: 27, shot: 'rock', splash: 50, castle: 3 },
+    { id: 'wolf', word: '핏빛 발톱을 번뜩이는 늑대인간', gold: 70, big: 1, role: '초고속 공격', hp: 740, dmg: 47, cd: 0.5, range: 20, speed: 135, r: 23, castle: 1.2 },
+    { id: 'blade', word: '번개처럼 꿰뚫는 흑철의 마검사', gold: 120, big: 2, role: '번개 광역', hp: 1220, dmg: 84, cd: 0.9, range: 120, speed: 100, r: 20, shot: 'bolt', splash: 38, castle: 1.2 },
+    { id: 'golem', word: '긴 잠에서 깨어나 땅을 뒤흔드는 고대 골렘', gold: 200, big: 3, role: '초대형 방벽', hp: 3600, dmg: 168, cd: 1.7, range: 32, speed: 52, r: 40, splash: 55, castle: 1.6 },
+    { id: 'dragon', word: '붉은 하늘을 찢고 내려온 불멸의 화염 드래곤', gold: 300, big: 4, role: '최강의 화염', hp: 4300, dmg: 250, cd: 1.35, range: 180, speed: 92, r: 42, shot: 'breath', splash: 78, castle: 1.3 }
   ];
   UNITS.forEach((u, i) => { u.index = i; u.keys = keys(u.word); u.strokes = strokes(u.word); });
   const BY_KEYS = new Map(UNITS.map(u => [u.keys, u]));
