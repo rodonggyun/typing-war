@@ -1,0 +1,14 @@
+# Render 배포 설정 (https://render.com/docs/blueprint-spec)
+services:
+  - type: web
+    name: typing-war
+    runtime: node
+    plan: free
+    region: singapore        # 한국에서 가장 가까운 지역. 만든 뒤에는 바꿀 수 없음
+    buildCommand: npm ci --omit=dev
+    startCommand: npm start
+    healthCheckPath: /healthz
+    numInstances: 1          # 방 정보가 서버 메모리에 있어 한 대로만 운영
+    envVars:
+      - key: NODE_VERSION
+        value: "24"

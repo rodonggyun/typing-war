@@ -1,0 +1,289 @@
+/* 타자전쟁 - 화면 전환, 타자 입력, 온라인 접속 */
+(function () {
+  'use strict';
+  const $ = id => document.getElementById(id);
+  const { UNITS, DIFF } = Sim;
+  const store = { get: (k, d) => { try { return localStorage.getItem('tw_' + k) || d; } catch { return d; } }, set: (k, v) => { try { localStorage.setItem('tw_' + k, v); } catch { /* 저장 불가 환경 */ } } };
+  const view = new View($('field'), null);
+  const input = $('type');
+
+  let screen = 'home', opt = { size: +store.get('size', 1), diff: store.get('diff', 'easy') };
+  let local = null;      // {game, acc, demo} 브라우저 안에서 도는 전투
+  let online = false, room = null, me = -1, team = 0, startAt = 0, lastSnap = null, hot = false;
+  let ws = null, retry = 0, speed = { keys: 0, ms: 0 }, typeFrom = 0;
+
+  function show(s) {
+    screen = s; document.body.dataset.screen = s;
+    view.mini = s === 'game' ? $('mini') : null;
+    if (s === 'game') input.focus();
+  }
+  let toastT;
+  function toast(t) { $('toast').textContent = t; $('toast').classList.add('on'); clearTimeout(toastT); toastT = setTimeout(() => $('toast').classList.remove('on'), 3200); }
+
+  // ---------- 소리 ----------
+  let ac = null, muted = store.get('mute', '0') === '1';
+  function beep(f, len, type, vol, slide) {
+    if (muted || !ac) return;
+    const t = ac.currentTime, o = ac.createOscillator(), g = ac.createGain();
+    o.type = type || 'square'; o.frequency.setValueAtTime(f, t); if (slide) o.frequency.exponentialRampToValueAtTime(slide, t + len);
+    g.gain.setValueAtTime(vol || 0.05, t); g.gain.exponentialRampToValueAtTime(0.0001, t + len);
+    o.connect(g).connect(ac.destination); o.start(t); o.stop(t + len);
+  }
+  const sfx = {
+    key: () => beep(1500 + Math.random() * 300, 0.025, 'square', 0.015),
+    ok: n => { beep(330 + n * 20, 0.1, 'triangle', 0.12); setTimeout(() => beep(500 + n * 30, 0.14, 'triangle', 0.12), 70); },
+    elite: () => [523, 659, 784, 1047].forEach((f, i) => setTimeout(() => beep(f, 0.18, 'triangle', 0.13), i * 70)),
+    bad: () => beep(170, 0.18, 'sawtooth', 0.05, 90),
+    castle: () => beep(95, 0.25, 'sawtooth', 0.09, 45),
+    tick: () => beep(440, 0.12, 'square', 0.05),
+    go: () => beep(880, 0.35, 'square', 0.06),
+    win: () => [523, 659, 784, 1047, 1319].forEach((f, i) => setTimeout(() => beep(f, 0.3, 'triangle', 0.14), i * 130)),
+    lose: () => [440, 370, 311, 233].forEach((f, i) => setTimeout(() => beep(f, 0.35, 'triangle', 0.13), i * 180))
+  };
+  addEventListener('pointerdown', audio, true); addEventListener('keydown', audio, true);
+  function audio() { try { ac = ac || new (window.AudioContext || window.webkitAudioContext)(); if (ac.state === 'suspended') ac.resume(); } catch { /* 소리 없이 진행 */ } }
+  function paintMute() { $('mute').textContent = muted ? '소리 켜기' : '소리 끄기'; $('mute').setAttribute('aria-pressed', muted); }
+  $('mute').onclick = () => { muted = !muted; store.set('mute', muted ? '1' : '0'); paintMute(); if (screen === 'game') input.focus(); };
+  paintMute();
+
+  // ---------- 고르기 버튼 ----------
+  function seg(id, get, set) {
+    const paint = () => $(id).querySelectorAll('button').forEach(b => { const on = b.dataset.v === String(get()); b.classList.toggle('on', on); b.setAttribute('aria-pressed', on); });
+    $(id).onclick = e => { if (e.target.dataset.v) { set(e.target.dataset.v); paint(); } };
+    paint(); return paint;
+  }
+  seg('segSize', () => opt.size, v => { opt.size = +v; store.set('size', v); });
+  seg('segDiff', () => opt.diff, v => { opt.diff = v; store.set('diff', v); });
+  const paintRoomDiff = seg('segRoomDiff', () => room && room.diff, v => net({ t: 'set', diff: v }));
+  $('name').value = store.get('name', '타자왕' + (10 + Math.floor(Math.random() * 90)));
+  $('name').onchange = () => { store.set('name', $('name').value.trim()); hello(); };
+  const myName = () => $('name').value.trim() || '이름없음';
+
+  // ---------- 유닛 목록 ----------
+  const cards = UNITS.map(u => {
+    const li = document.createElement('li'), cv = document.createElement('canvas'), w = document.createElement('span'), r = document.createElement('span');
+    cv.width = cv.height = 100; w.className = 'w'; w.textContent = u.word; r.className = 'r'; r.textContent = `${u.role} · ${u.strokes}타`;
+    li.title = `체력 ${u.hp}, 공격력 ${u.dmg}`;
+    li.append(cv, w, r); $('cards').append(li);
+    // 글자마다 몇 타까지 쳐야 끝나는지
+    let n = 0; const ends = [...u.word].map(ch => (n += Sim.jamo(ch).length));
+    return { u, li, cv, w, ends };
+  });
+  function hint() {
+    const raw = input.value, k = Sim.keys(raw); let any = false;
+    for (const c of cards) {
+      const hit = k && (c.u.keys.startsWith(k) || k === c.u.keys + ' ');
+      any = any || hit;
+      c.li.classList.toggle('dim', !!k && !hit); c.li.classList.toggle('hit', !!hit);
+      if (hit) {
+        const done = c.ends.filter(e => e <= k.length).length, m = document.createElement('mark');
+        m.textContent = c.u.word.slice(0, done); c.w.replaceChildren(m, c.u.word.slice(done));
+      } else c.w.textContent = c.u.word;
+    }
+    if (k && !any) for (const c of cards) c.li.classList.remove('dim');
+    input.classList.toggle('bad', !!k && !any);
+  }
+
+  // ---------- 타자 입력 ----------
+  let waitingCommit = false, sentKeys = [];
+  input.addEventListener('beforeinput', e => { if (/^insertFrom(Paste|Drop)/.test(e.inputType)) e.preventDefault(); });
+  input.addEventListener('input', () => { if (!typeFrom && input.value) typeFrom = performance.now(); if (!input.value) typeFrom = 0; sfx.key(); hint(); });
+  input.addEventListener('keydown', e => {
+    if (e.key === 'Tab') { e.preventDefault(); const m = ['front', 'mine', 'enemy', 'all']; setCam(m[(m.indexOf(view.mode) + (e.shiftKey ? 3 : 1)) % 4]); return; }
+    if (e.key === 'Escape') { input.value = ''; typeFrom = 0; hint(); return; }
+    if (e.key !== 'Enter' && e.code !== 'Enter' && e.code !== 'NumpadEnter') return;
+    // 한글은 마지막 글자가 조합 중일 때 엔터가 눌리므로 조합이 끝난 뒤에 보낸다
+    if (e.isComposing || e.keyCode === 229) { waitingCommit = true; setTimeout(() => { if (waitingCommit) { waitingCommit = false; input.blur(); input.focus(); submit(); } }, 120); } else { e.preventDefault(); submit(); }
+  });
+  input.addEventListener('compositionend', () => { if (waitingCommit) { waitingCommit = false; setTimeout(submit, 0); } });
+  document.addEventListener('keydown', e => { if (screen === 'game' && document.activeElement !== input && !e.ctrlKey && !e.metaKey && !e.altKey && !(document.activeElement.tagName === 'BUTTON' && /^(Enter| |Tab)$/.test(e.key))) input.focus(); });
+
+  function submit() {
+    const text = input.value;
+    if (!text.trim() || screen !== 'game') return;
+    if (performance.now() < startAt) return;
+    const ms = typeFrom ? performance.now() - typeFrom : 0;
+    input.value = ''; typeFrom = 0; hint();
+    sentKeys.push(ms);
+    if (online) net({ t: 'cmd', text }); else if (local) ack(local.game.command(me, text));
+  }
+  function ack(r) {
+    const ms = sentKeys.shift() || 0;
+    if (r.ok) {
+      const c = cards[r.unit]; c.li.classList.remove('pop'); void c.li.offsetWidth; c.li.classList.add('pop');
+      if (ms > 60) { speed.keys += r.strokes; speed.ms += ms; $('cpm').textContent = Math.round(speed.keys / speed.ms * 60000); }
+      if (r.elite) { sfx.elite(); feed(`정예 ${c.u.word} 출격!`, 'elite'); } else { sfx.ok(Math.min(12, r.combo)); feed(`${c.u.word} 출격`); }
+    } else if (r.reason !== 'over') {
+      sfx.bad(); input.classList.remove('shake'); void input.offsetWidth; input.classList.add('shake');
+      feed({ miss: '오타! 연속 기록이 끊겼습니다', cap: `병력이 가득 찼습니다 (${Sim.CAP})`, fast: '너무 빠릅니다. 잠시 뒤 다시 치세요' }[r.reason] || '');
+    }
+    if (r.combo !== undefined) $('combo').textContent = r.combo;
+  }
+  function feed(t, cls) {
+    const d = document.createElement('div'); d.textContent = t; if (cls) d.className = cls;
+    $('feed').append(d); while ($('feed').children.length > 5) $('feed').firstChild.remove(); setTimeout(() => d.remove(), 3500);
+  }
+
+  // ---------- 카메라 ----------
+  function setCam(m) { view.mode = m; document.querySelectorAll('#cams button').forEach(b => b.classList.toggle('on', b.dataset.cam === m)); }
+  $('cams').onclick = e => { if (e.target.dataset.cam) { setCam(e.target.dataset.cam); input.focus(); } };
+  let drag = null;
+  $('field').addEventListener('pointerdown', e => { if (screen !== 'game') return; drag = [e.clientX, e.clientY]; $('field').setPointerCapture(e.pointerId); e.preventDefault(); input.focus(); });
+  $('field').addEventListener('pointermove', e => {
+    if (!drag) return;
+    const dx = e.clientX - drag[0], dy = e.clientY - drag[1];
+    if (view.mode !== 'free' && Math.hypot(dx, dy) < 4) return;
+    setCam('free'); view.cam.x -= dx / view.cam.z; view.cam.y -= dy / view.cam.z; drag = [e.clientX, e.clientY];
+  });
+  addEventListener('pointerup', () => { drag = null; }); addEventListener('pointercancel', () => { drag = null; });
+  $('field').addEventListener('wheel', e => { if (screen !== 'game') return; e.preventDefault(); view.zoom = Math.max(0.5, Math.min(2.2, view.zoom * (e.deltaY > 0 ? 0.88 : 1.14))); }, { passive: false });
+  const mini = e => { const b = $('mini').getBoundingClientRect(); setCam('free'); view.cam.x = (e.clientX - b.left) / b.width * Sim.WORLD.w; view.cam.y = (e.clientY - b.top) / b.height * Sim.WORLD.h; };
+  $('mini').addEventListener('pointerdown', e => { e.preventDefault(); $('mini').setPointerCapture(e.pointerId); mini(e); input.focus(); });
+  $('mini').addEventListener('pointermove', e => { if (e.buttons) mini(e); });
+
+  // ---------- 전투 ----------
+  function enterGame(t, index, count) {
+    team = t; me = index; lastSnap = null; hot = false; speed = { keys: 0, ms: 0 }; sentKeys = []; typeFrom = 0;
+    document.body.dataset.team = t; view.reset(t, index); view.zoom = 1; setCam('front');
+    cards.forEach(c => drawIcon(c.cv, c.u.id, t));
+    $('nameA').textContent = t ? '파랑 성' : '파랑 성 (우리)'; $('nameB').textContent = t ? '빨강 성 (우리)' : '빨강 성';
+    $('cpm').textContent = $('combo').textContent = '0'; $('army').textContent = `0/${Sim.CAP}`; $('clock').textContent = '0:00'; $('clock').className = '';
+    ['A', 'B'].forEach(k => { $('hp' + k).style.transform = ''; $('num' + k).textContent = ''; });
+    $('feed').replaceChildren(); input.value = ''; hint(); show('game');
+    startAt = performance.now() + count * 1000; bannerN = -1;
+  }
+  let bannerN = -1, bannerUntil = 0;
+  function banner(now) {
+    const left = Math.ceil((startAt - now) / 1000);
+    if (left > 0) { if (left !== bannerN) { bannerN = left; $('banner').textContent = left; sfx.tick(); } } else if (bannerN > 0) { bannerN = 0; $('banner').textContent = '전투 시작!'; bannerUntil = now + 900; sfx.go(); } else if (bannerUntil && now > bannerUntil) { bannerUntil = 0; $('banner').textContent = ''; }
+  }
+  let castleBeep = 0;
+  function onSnap(s) {
+    view.snap(s);
+    if (screen !== 'game') return;
+    if (lastSnap && s.hp[team] < lastSnap.hp[team] && performance.now() - castleBeep > 700) { castleBeep = performance.now(); sfx.castle(); }
+    lastSnap = s;
+    ['A', 'B'].forEach((k, i) => { $('hp' + k).style.transform = `scaleX(${s.hp[i] / s.max})`; $('num' + k).textContent = s.hp[i].toLocaleString(); });
+    const sec = Math.floor(s.time); $('clock').textContent = `${Math.floor(sec / 60)}:${String(sec % 60).padStart(2, '0')}`;
+    if (s.p[me]) $('army').textContent = `${s.p[me][7]}/${Sim.CAP}`;
+    if (!hot && s.time > Sim.SUDDEN) { hot = true; $('clock').className = 'hot'; $('banner').textContent = '총공격!'; bannerUntil = performance.now() + 2200; feed('성의 방어가 멈추고 성이 받는 피해가 커집니다', 'elite'); }
+    if (s.over) finish(s);
+  }
+  function finish(s) {
+    const w = s.over.winner, win = w === team;
+    $('verdict').textContent = w < 0 ? '무승부' : win ? '승리!' : '패배'; $('verdict').className = w < 0 ? '' : win ? 'win' : 'lose';
+    $('why').textContent = s.over.why === 'time' ? '제한 시간이 끝나 남은 성 체력으로 승부를 갈랐습니다.' : win ? '상대 성을 무너뜨렸습니다.' : '우리 성이 무너졌습니다.';
+    $('score').replaceChildren(...s.p.map((p, i) => ({ p, i })).sort((a, b) => a.p[1] - b.p[1] || b.p[3] - a.p[3]).map(({ p, i }) => {
+      const tr = document.createElement('tr'); tr.className = (p[1] ? 'red' : '') + (i === me ? ' me' : '');
+      for (const v of [p[0] + (p[2] ? ' (컴퓨터)' : ''), p[3], p[4], p[5], p[6]]) { const td = document.createElement('td'); td.textContent = typeof v === 'number' ? v.toLocaleString() : v; tr.append(td); }
+      return tr;
+    }));
+    const mine = s.p[me], cpm = speed.ms ? Math.round(speed.keys / speed.ms * 60000) : 0;
+    $('mySpeed').textContent = mine ? `내 평균 속도 ${cpm}타/분, 오타 ${mine[8]}번` : '';
+    $('again').textContent = online ? '대기실로' : '다시 하기';
+    if (win) sfx.win(); else sfx.lose();
+    show('result');
+  }
+  function solo() {
+    leaveRoom(); online = false;
+    const n = opt.size, players = [{ name: myName(), team: 0 }];
+    for (let i = 1; i < n * 2; i++) players.push({ team: i < n ? 0 : 1, bot: opt.diff });
+    local = { game: new Sim.Game(players, n), acc: 0 };
+    enterGame(0, 0, 3);
+  }
+  function demo() { // 첫 화면 뒤에서 컴퓨터끼리 싸운다
+    local = { game: new Sim.Game([...Array(4)].map((_, i) => ({ team: i % 2, bot: 'hard' })), 2), acc: 0, demo: true };
+    for (let i = 0; i < 700; i++) local.game.step(0.05);
+    local.game.events = []; view.reset(0, -1); view.mode = 'front';
+  }
+  function home() { leaveRoom(); online = false; demo(); show('home'); }
+  function leaveRoom() { if (room) { net({ t: 'leave' }); room = null; } }
+
+  // 전투 계산은 화면 그리기와 따로 돈다. 느린 기기에서도 게임 시간이 늘어지지 않는다.
+  let last = performance.now(), ticks = 0;
+  setInterval(() => {
+    const now = performance.now(), dt = Math.min(1, (now - last) / 1000); last = now;
+    if (!local || !(local.demo || screen === 'game') || (!local.demo && now < startAt)) return;
+    local.acc += dt;
+    while (local && local.acc >= 0.05) {
+      local.acc -= 0.05; const g = local.game; g.step(0.05);
+      if (++ticks % 2 === 0 || g.over) {
+        onSnap(g.snapshot());
+        if (g.over) { if (local.demo) demo(); else local = null; break; }
+      }
+    }
+  }, 50);
+  let prev = performance.now();
+  function loop(now) {
+    const dt = Math.max(0, Math.min(0.25, (now - prev) / 1000)); prev = now;
+    if (screen === 'game') banner(now);
+    view.frame(dt, now / 1000);
+    requestAnimationFrame(loop);
+  }
+
+  // ---------- 온라인 ----------
+  function net(m) { if (ws && ws.readyState === 1) ws.send(JSON.stringify(m)); }
+  // 대기실에서 기다리는 동안 무료 서버가 잠들지 않게 한다
+  setInterval(() => { if (room) net({ t: 'alive' }); }, 60000);
+  function hello() { net({ t: 'hello', name: myName() }); }
+  function setNet(on, t) { $('online').classList.toggle('off', !on); $('net').textContent = t; }
+  function connect() {
+    if (!/^http/.test(location.protocol)) { setNet(false, '서버로 접속했을 때만 할 수 있습니다'); return; }
+    setNet(false, '접속 중');
+    ws = new WebSocket((location.protocol === 'https:' ? 'wss://' : 'ws://') + location.host);
+    ws.onopen = () => {
+      retry = 0; setNet(true, ''); hello();
+      const code = new URLSearchParams(location.search).get('room');
+      if (code) { history.replaceState(null, '', location.pathname); net({ t: 'join', code }); }
+    };
+    ws.onclose = () => {
+      setNet(false, '서버와 연결이 끊겨 다시 접속하는 중');
+      if (room) { room = null; if (online || screen === 'lobby') { toast('서버와 연결이 끊겼습니다.'); online = false; home(); } }
+      setTimeout(connect, Math.min(10000, 1000 * 2 ** retry++));
+    };
+    ws.onmessage = e => {
+      const m = JSON.parse(e.data);
+      if (m.t === 'rooms') paintRooms(m);
+      else if (m.t === 'room') { room = m; paintLobby(); if (screen === 'home' || (screen === 'lobby')) show('lobby'); }
+      else if (m.t === 'start') { online = true; local = null; enterGame(m.team, m.you, 3); }
+      else if (m.t === 'snap') onSnap(m.s);
+      else if (m.t === 'ack') ack(m.r);
+      else if (m.t === 'note') feed(m.text);
+      else if (m.t === 'err') toast(m.text);
+    };
+  }
+  function paintRooms(m) {
+    $('net').textContent = `접속 ${m.online}명`;
+    $('rooms').replaceChildren(...m.list.map(r => {
+      const li = document.createElement('li'), b = document.createElement('button'), a = document.createElement('span'), c = document.createElement('span');
+      a.textContent = `${r.host}의 방`; c.textContent = `${r.size}:${r.size} · ${r.n}/${r.size * 2}명`; b.append(a, c); b.onclick = () => { hello(); net({ t: 'join', code: r.code }); };
+      li.append(b); return li;
+    }));
+  }
+  function paintLobby() {
+    $('roomCode').textContent = room.code;
+    [['teamA', 0], ['teamB', 1]].forEach(([id, t]) => {
+      const list = room.members.map((m, i) => ({ ...m, i })).filter(m => m.team === t), out = [];
+      for (let k = 0; k < room.size; k++) {
+        const li = document.createElement('li'), m = list[k];
+        li.textContent = m ? m.name + (m.i === 0 ? ' (방장)' : '') : room.fill ? `컴퓨터 (${DIFF[room.diff].name})` : '빈자리'; li.className = m ? (m.i === room.you ? 'me' : '') : 'empty'; out.push(li);
+      }
+      $(id).replaceChildren(...out);
+    });
+    $('hostOnly').hidden = !room.host; $('begin').hidden = !room.host; $('fill').checked = room.fill; paintRoomDiff();
+    const need = room.size * 2 - room.members.length;
+    $('waiting').textContent = room.auto && need ? `상대를 찾는 중입니다. ${need}명이 더 오면 자동으로 시작합니다.` : room.host ? '' : '방장이 시작하기를 기다리는 중입니다.';
+  }
+  $('solo').onclick = solo;
+  $('quick').onclick = () => { hello(); net({ t: 'quick', size: opt.size }); };
+  $('make').onclick = () => { hello(); net({ t: 'create', size: opt.size, diff: opt.diff }); };
+  $('joinForm').onsubmit = e => { e.preventDefault(); if ($('code').value.trim()) { hello(); net({ t: 'join', code: $('code').value }); } };
+  $('swap').onclick = () => net({ t: 'team' });
+  $('fill').onchange = () => net({ t: 'set', fill: $('fill').checked });
+  $('begin').onclick = () => net({ t: 'start' });
+  $('leave').onclick = $('toHome').onclick = $('quit').onclick = home;
+  $('again').onclick = () => { if (online && room) { online = false; demo(); paintLobby(); show('lobby'); } else if (online) home(); else solo(); };
+  $('copy').onclick = async () => { const u = `${location.origin}${location.pathname}?room=${room.code}`; try { await navigator.clipboard.writeText(u); toast('초대 주소를 복사했습니다.'); } catch { prompt('이 주소를 복사하세요', u); } };
+
+  demo(); show('home'); connect(); requestAnimationFrame(loop);
+})();

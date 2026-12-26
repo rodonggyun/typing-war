@@ -1,0 +1,14 @@
+{
+  "name": "typing-war",
+  "version": "1.0.0",
+  "private": true,
+  "description": "타자전쟁 - 타자를 쳐서 유닛을 소환하는 실시간 대전 게임",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js",
+    "test": "node test/online.js",
+    "balance": "node test/balance.js"
+  },
+  "engines": { "node": ">=18" },
+  "dependencies": { "ws": "^8.18.0" }
+}

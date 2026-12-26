@@ -1,0 +1,81 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>타자전쟁</title>
+<meta name="description" content="타자를 쳐서 유닛을 소환하고 상대 성을 무너뜨리는 실시간 대전 게임">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%232d6cdf'/%3E%3Cpath d='M10 7v18M10 16h12M22 7v18' stroke='%23fff' stroke-width='4' fill='none'/%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Black+Han+Sans&family=IBM+Plex+Sans+KR:wght@400;500;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css">
+</head>
+<body data-screen="home">
+<div id="stage">
+  <canvas id="field" aria-label="전장"></canvas>
+
+  <div id="hud" class="in-game">
+    <div class="castle blue"><b id="nameA">파랑 성</b><div class="bar"><i id="hpA"></i></div><span id="numA"></span></div>
+    <div id="clock">0:00</div>
+    <div class="castle red"><b id="nameB">빨강 성</b><div class="bar"><i id="hpB"></i></div><span id="numB"></span></div>
+  </div>
+  <canvas id="mini" class="in-game" width="420" height="252" title="눌러서 이동"></canvas>
+  <div id="cams" class="in-game" role="group" aria-label="카메라">
+    <button data-cam="front">전선</button><button data-cam="mine">내 성</button><button data-cam="enemy">적 성</button><button data-cam="all">전체</button>
+  </div>
+  <div id="feed" class="in-game" aria-live="polite"></div>
+  <div id="banner" class="in-game"></div>
+  <div id="corner"><button id="mute" aria-pressed="false">소리 끄기</button><button id="quit" class="in-game">나가기</button></div>
+
+  <main id="home" class="sheet">
+    <h1>타자전쟁</h1>
+    <p class="lead">문장을 치면 병력이 나옵니다. 어려운 문장일수록 강합니다.</p>
+    <label class="field">이름<input id="name" maxlength="10" autocomplete="off" spellcheck="false"></label>
+    <div class="row"><span>인원</span><div class="seg" id="segSize"><button data-v="1">1:1</button><button data-v="2">2:2</button><button data-v="3">3:3</button><button data-v="4">4:4</button></div></div>
+    <div class="row"><span>컴퓨터</span><div class="seg" id="segDiff"><button data-v="easy">쉬움</button><button data-v="normal">보통</button><button data-v="hard">어려움</button><button data-v="hell">지옥</button></div></div>
+    <button id="solo" class="key big">컴퓨터와 싸우기</button>
+    <section id="online">
+      <h2>온라인 대전 <small id="net"></small></h2>
+      <div class="pair"><button id="quick" class="key">빠른 대전</button><button id="make" class="key">방 만들기</button></div>
+      <form id="joinForm" class="pair"><input id="code" maxlength="4" placeholder="방 코드 4자리" autocomplete="off" aria-label="방 코드"><button class="key">입장</button></form>
+      <ul id="rooms"></ul>
+    </section>
+  </main>
+
+  <main id="lobby" class="sheet">
+    <p class="lead">친구에게 이 코드를 알려 주세요</p>
+    <h1 id="roomCode"></h1>
+    <button id="copy" class="link">초대 주소 복사</button>
+    <div class="teams"><div class="blue"><h2>파랑 (11시)</h2><ul id="teamA"></ul></div><div class="red"><h2>빨강 (5시)</h2><ul id="teamB"></ul></div></div>
+    <button id="swap" class="key">팀 바꾸기</button>
+    <div id="hostOnly">
+      <label class="check"><input type="checkbox" id="fill"> 빈자리를 컴퓨터로 채우기</label>
+      <div class="row"><span>컴퓨터</span><div class="seg" id="segRoomDiff"><button data-v="easy">쉬움</button><button data-v="normal">보통</button><button data-v="hard">어려움</button><button data-v="hell">지옥</button></div></div>
+    </div>
+    <p id="waiting" class="note"></p>
+    <div class="pair"><button id="begin" class="key big">전투 시작</button><button id="leave" class="key">나가기</button></div>
+  </main>
+
+  <main id="result" class="sheet">
+    <h1 id="verdict"></h1>
+    <p class="lead" id="why"></p>
+    <div class="scroll"><table><thead><tr><th>이름</th><th>타수</th><th>소환</th><th>처치</th><th>최고 연속</th></tr></thead><tbody id="score"></tbody></table></div>
+    <p class="note" id="mySpeed"></p>
+    <div class="pair"><button id="again" class="key big">다시 하기</button><button id="toHome" class="key">처음으로</button></div>
+  </main>
+</div>
+
+<div id="console" class="in-game">
+  <div id="typing">
+    <input id="type" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" placeholder="문장을 치고 엔터" aria-label="소환할 유닛의 문장">
+    <dl><div><dt>타/분</dt><dd id="cpm">0</dd></div><div><dt>연속</dt><dd id="combo">0</dd></div><div><dt>내 병력</dt><dd id="army">0/30</dd></div></dl>
+  </div>
+  <ol id="cards"></ol>
+</div>
+<div id="toast" role="status"></div>
+<script src="js/sim.js"></script>
+<script src="js/draw.js"></script>
+<script src="js/app.js"></script>
+</body>
+</html>
