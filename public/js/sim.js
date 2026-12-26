@@ -90,7 +90,7 @@
     { id: 'haste', word: '빠른 손놀림', desc: '내 유닛 공격 속도 +15%', mod: { rate: 1.15 } },
     { id: 'boots', word: '질풍 장화', desc: '내 유닛 이동 속도 +35%, 체력 +10%', mod: { speed: 1.35, hp: 1.1 } },
     { id: 'twin', word: '쌍둥이 소환', desc: '병사, 궁수, 방패병이 35% 확률로 한 마리 더 나옴', twin: 0.35 },
-    { id: 'horde', word: '인해전술', desc: '병력 한도 +10, 무료 유닛 한도 +5, 병사·궁수·방패병 체력과 공격력 +25%', cap: 10, free: 5, only: low, mod: { hp: 1.25, dmg: 1.25 } },
+    { id: 'horde', word: '인해전술', desc: '팀 병력 한도 +10, 무료 유닛 한도 +5, 병사·궁수·방패병 체력과 공격력 +25%', cap: 10, free: 5, only: low, mod: { hp: 1.25, dmg: 1.25 } },
     { id: 'giant', word: '거인의 힘', desc: '40타 이상 상위 유닛 체력 +15%, 공격력 +12%', only: high, mod: { hp: 1.15, dmg: 1.12 } },
     { id: 'sniper', word: '꿰뚫는 명사수', desc: '원거리 유닛 사거리 +15%, 공격력 +10%', only: far, mod: { range: 1.15, dmg: 1.1 } },
     { id: 'leech', word: '흡혈의 이빨', desc: '적에게 준 피해의 15%만큼 체력 회복', leech: 0.15 },
@@ -112,7 +112,7 @@
   const DX = CASTLES[1].x - CASTLES[0].x, DY = CASTLES[1].y - CASTLES[0].y;
   const LEN = Math.hypot(DX, DY), UX = DX / LEN, UY = DY / LEN;
 
-  const CAP = 30;             // 한 사람이 동시에 거느릴 수 있는 유닛 수
+  const CAP = 30;             // 한 팀이 동시에 거느릴 수 있는 유닛 수
   const FREE_CAP = 10;        // 그중 무료 유닛(병사+궁수)의 한도
   const ELITE_EVERY = 10;     // 연속 성공 10번마다 정예
   const SUDDEN = 300;         // 총공격 시작(초)
@@ -127,6 +127,9 @@
 
   const rnd = (a, b) => a + Math.random() * (b - a);
   const progress = (x, y) => (x - CASTLES[0].x) * UX + (y - CASTLES[0].y) * UY;
+
+  // 골드, 소환석, 유닛 수는 팀이 함께 쓴다. player.gold 등은 팀 값을 가리킨다.
+  const SHARED = ['gold', 'stone', 'big', 'count', 'free'];
 
   class Game {
     // players: [{name, team, bot: null | 난이도}]
@@ -145,9 +148,14 @@
       let b = Math.floor(Math.random() * BOT_NAMES.length);
       this.players = players.map((p, i) => ({
         index: i, name: p.name || BOT_NAMES[b++ % BOT_NAMES.length], team: p.team, bot: p.bot || null,
-        strokes: 0, summons: 0, kills: 0, misses: 0, combo: 0, best: 0, count: 0, free: 0,
-        budget: 90, budgetAt: 0, plan: null, goal: null, gold: 0, stone: 0, big: 0, charged: false, augs: [], offer: null, offerEnd: 0, botPick: 0
+        strokes: 0, summons: 0, kills: 0, misses: 0, combo: 0, best: 0,
+        budget: 90, budgetAt: 0, plan: null, goal: null, own: { gold: 0, stone: 0, big: 0 }, charged: false, augs: [], offer: null, offerEnd: 0, botPick: 0
       }));
+      this.teams = [0, 1].map(() => ({ gold: 0, stone: 0, big: 0, count: 0, free: 0 }));
+      for (const p of this.players) for (const k of SHARED) {
+        const t = this.teams[p.team];
+        Object.defineProperty(p, k, { get: () => t[k], set: v => { t[k] = v; } });
+      }
     }
 
     // 이번 차례의 증강 3장을 모두에게 나눠 준다
@@ -166,7 +174,9 @@
       if (a.guard) this.guard[p.team] += a.guard;
       for (const u of this.units) if (u.owner === p.index && u.hp > 0) this.refresh(u);
     }
-    freeCap(owner) { return FREE_CAP + this.sum(owner, 'free'); }
+    teamSum(owner, key) { const t = this.players[owner].team; let n = 0; for (const p of this.players) if (p.team === t) n += this.sum(p.index, key); return n; }
+    cap(owner) { return CAP + this.teamSum(owner, 'cap'); }
+    freeCap(owner) { return FREE_CAP + this.teamSum(owner, 'free'); }
     sum(owner, key) { let n = 0; const p = this.players[owner]; if (p) for (const a of p.augs) n += a[key] || 0; return n; }
     // 정예 여부와 증강을 반영해 유닛의 실제 능력치를 다시 계산한다
     refresh(a) {
@@ -193,7 +203,7 @@
         p.misses++;
         return { ok: false, reason: 'miss', combo: p.combo };
       }
-      const cap = CAP + this.sum(pi, 'cap');
+      const cap = this.cap(pi);
       if (u && (p.gold < (u.gold || 0) || p.stone < (u.stone || 0) || p.big < (u.big || 0))) {
         return { ok: false, reason: 'cost', gold: Math.max(0, (u.gold || 0) - p.gold), stone: Math.max(0, (u.stone || 0) - p.stone), big: Math.max(0, (u.big || 0) - p.big), combo: p.combo };
       }
@@ -210,10 +220,12 @@
       // 연속 기록을 채우면 다음에 부르는 유닛이 정예가 된다 (주머니를 치다가 채워도 날아가지 않게)
       if (p.combo % (this.sum(pi, 'elite') || ELITE_EVERY) === 0) p.charged = true;
       if (item) {
-        p.gold += item.gold || 0; p.stone += item.stone || 0; p.big += item.big || 0;
+        for (const k in p.own) { p[k] += item[k] || 0; p.own[k] += item[k] || 0; }
         return { ok: true, item: item.index, combo: p.combo, strokes: n };
       }
-      p.gold -= u.gold || 0; p.stone -= u.stone || 0; p.big -= u.big || 0; p.summons++;
+      for (const k in p.own) { p[k] -= u[k] || 0; p.own[k] = Math.max(0, p.own[k] - (u[k] || 0)); }
+      p.summons++;
+      if (u.big) this.events.push(['b', pi, u.index]);
       const elite = p.charged; p.charged = false;
       this.spawn(u, p.team, pi, elite);
       if (low(u) && p.count < cap && (u.gold || p.free < this.freeCap(pi)) && Math.random() < this.sum(pi, 'twin')) this.spawn(u, p.team, pi, false);
@@ -403,7 +415,10 @@
       const d = DIFF[p.bot] || DIFF.normal;
       if (!p.plan) {
         const reach = { easy: 24, normal: 40, hard: 99, hell: 99 }[p.bot] || 40;
-        const room = p.free < this.freeCap(p.index);
+        // 컴퓨터는 자기가 번 만큼만 쓰고, 같은 팀에 사람이 있으면 무료 자리도 남겨 둔다
+        const human = this.players.some(q => q.team === p.team && !q.bot), purse = {};
+        for (const k in p.own) purse[k] = p.own[k] = Math.min(p.own[k], p[k]);
+        const room = p.free < this.freeCap(p.index) - (human ? 4 : 0);
         const pool = UNITS.filter(u => u.strokes <= reach && (u.gold || room));
         const hard = p.bot === 'hard' || p.bot === 'hell';
         // 적이 성 가까이 오면 빨리 나오는 유닛을 고른다
@@ -413,7 +428,7 @@
         while (i < pool.length - 1 && (r -= w[i]) > 0) i++;
         // 목표 유닛을 정해 두고 돈과 소환석을 모은다. 위험하거나 모으는 중간중간에는 무료 유닛으로 버틴다.
         if (!p.goal || (!p.goal.gold && !room)) p.goal = pool[i];
-        let next = nextWord(p, p.goal, reach);
+        let next = nextWord(purse, p.goal, reach);
         if (room && next !== p.goal && (danger ? Math.random() < 0.75 : Math.random() < (hard ? 0.35 : 0.4))) next = UNITS[Math.random() < 0.5 ? 0 : 1];
         const miss = Math.random() < d.err;
         p.plan = { u: next, miss, left: rnd(...d.think) + (next.strokes + 1) / (d.cpm / 60) };
@@ -430,7 +445,7 @@
         time: +this.time.toFixed(1),
         hp: this.castles.map(c => Math.ceil(c.hp)), max: this.maxHp,
         u: this.units.map(a => [a.id, a.u.index, a.team, a.owner, Math.round(a.x), Math.round(a.y), Math.max(1, Math.round(a.hp / a.maxHp * 100)), a.elite ? 1 : 0, a.target && a.target.x < a.x ? -1 : a.target ? 1 : a.dir]),
-        p: this.players.map(p => [p.name, p.team, p.bot ? 1 : 0, p.strokes, p.summons, p.kills, p.best, p.count, p.misses, p.augs.map(a => a.index), p.offer ? p.offer.map(a => a.index) : 0, p.offer ? Math.max(0, Math.ceil(p.offerEnd - this.time)) : 0, CAP + this.sum(p.index, 'cap'), p.gold, p.stone, p.big, p.charged ? 1 : 0, p.free, this.freeCap(p.index)]),
+        p: this.players.map(p => [p.name, p.team, p.bot ? 1 : 0, p.strokes, p.summons, p.kills, p.best, p.count, p.misses, p.augs.map(a => a.index), p.offer ? p.offer.map(a => a.index) : 0, p.offer ? Math.max(0, Math.ceil(p.offerEnd - this.time)) : 0, this.cap(p.index), p.gold, p.stone, p.big, p.charged ? 1 : 0, p.free, this.freeCap(p.index)]),
         e: this.events, over: this.over
       };
       this.events = [];

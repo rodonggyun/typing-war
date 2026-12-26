@@ -168,7 +168,7 @@
       if (r.item !== undefined) { sfx.ok(Math.min(12, r.combo)); feed(gain(c.u)); } else if (r.elite) { sfx.elite(); feed(`정예 ${c.u.word} 출격!`, 'elite'); } else { sfx.ok(Math.min(12, r.combo)); feed(`${c.u.word} 출격`); }
     } else if (r.reason !== 'over') {
       sfx.bad(); input.classList.remove('shake'); void input.offsetWidth; input.classList.add('shake');
-      feed({ miss: r.combo ? '오타! 연속 기록은 지켰습니다' : '오타! 연속 기록이 끊겼습니다', cap: `병력이 가득 찼습니다 (${cap})`, cost: '부족합니다: ' + [r.gold && `${r.gold}G`, r.stone && `소환석 ${r.stone}개`, r.big && `큰 소환석 ${r.big}개`].filter(Boolean).join(', '), free: '병사와 궁수는 합쳐서 더 부를 수 없습니다', fast: '너무 빠릅니다. 잠시 뒤 다시 치세요' }[r.reason] || '');
+      feed({ miss: r.combo ? '오타! 연속 기록은 지켰습니다' : '오타! 연속 기록이 끊겼습니다', cap: `팀 병력이 가득 찼습니다 (${cap})`, cost: '팀 자원이 부족합니다: ' + [r.gold && `${r.gold}G`, r.stone && `소환석 ${r.stone}개`, r.big && `큰 소환석 ${r.big}개`].filter(Boolean).join(', '), free: '우리 팀의 병사와 궁수가 가득 찼습니다', fast: '너무 빠릅니다. 잠시 뒤 다시 치세요' }[r.reason] || '');
     }
     if (r.combo !== undefined) $('combo').textContent = r.combo;
   }
@@ -220,6 +220,7 @@
     const sec = Math.floor(s.time); $('clock').textContent = `${Math.floor(sec / 60)}:${String(sec % 60).padStart(2, '0')}`;
     if (s.p[me]) $('army').textContent = `${s.p[me][7]}/${s.p[me][12]}`;
     paintAugs(s.p[me]); if (s.p[me]) paintWallet(...s.p[me].slice(13, 19));
+    for (const e of s.e) if (e[0] === 'b' && e[1] !== me && s.p[e[1]][1] === team) feed(`${s.p[e[1]][0]}: ${UNITS[e[2]].word} 출격`);
     for (const e of s.e) if (e[0] === 'g') feed(`${e[1] === me ? '내' : s.p[e[1]][0]} 증강: ${AUGS[e[2]].word}`, e[1] === me ? 'elite' : '');
     if (!hot && s.time > Sim.SUDDEN) { hot = true; $('clock').className = 'hot'; $('banner').textContent = '총공격!'; bannerUntil = performance.now() + 2200; feed('성의 방어가 멈추고 성이 받는 피해가 커집니다', 'elite'); }
     if (s.over) finish(s);
