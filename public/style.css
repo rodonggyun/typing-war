@@ -101,7 +101,7 @@ tr.me { font-weight: 700; }
 #top.mob #cards li, #top.mob #items li:not(.extra) { opacity: .3; }
 /* 어둠에 걸리면 맨 앞 유닛, 입력칸, 남은 시간 말고는 모두 꺼진다 */
 body[data-screen=game].blind #top, body[data-screen=game].blind #console, body[data-screen=game].blind #stage { background: #000; }
-body[data-screen=game].blind :is(#wallet, #lists, #spells, #chant, #hud, #mini, #cams, #side, #feed, #status, #typing dl) { visibility: hidden; }
+body[data-screen=game].blind :is(#wallet, #tabs, #lists, #spells, #chant, #hud, #mini, #cams, #side, #feed, #status, #typing dl) { visibility: hidden; }
 /* 주문 */
 #top, #lists { position: relative; }
 #spells, #chant { position: absolute; inset: 0; background: #2a1848; color: #e6d8ff; border-radius: 12px; padding: 14px 18px; display: flex; flex-direction: column; gap: 12px; }
@@ -202,3 +202,50 @@ body[data-team="1"] #cards .w mark { color: var(--red); }
 @media (max-height: 640px) { #wallet div { height: 36px; } #wallet dd { font-size: 24px; } #wallet { margin-bottom: 5px; } #items { margin-bottom: 5px; } #items li { height: 28px; } #cards { grid-template-rows: repeat(5, 26px); gap: 4px 8px; } #cards canvas { width: 26px; height: 26px; } #type { height: 42px; } }
 @media (prefers-reduced-motion: reduce) { * { animation-duration: .01s !important; } #feed div { animation: gone 3.5s forwards !important; } }
 @media (max-height: 460px) { #augs p { padding: 3px 12px; font-size: 13px; } #augCards { gap: 6px; padding: 6px; } #augCards button { padding: 6px 6px 8px; } #augCards strong { font-size: 16px; margin-bottom: 2px; } #augCards span { font-size: 12px; line-height: 1.3; } }
+
+/* ---------- 휴대폰 ---------- */
+#tabs, #send { display: none; }
+body.phone { position: fixed; left: 0; right: 0; top: var(--vt, 0); height: var(--vh, 100%); overscroll-behavior: none; }
+body.phone #stage { min-height: 60px; overflow: hidden; }
+body.phone #augs { top: calc(var(--vt, 0px) + var(--vh, 100vh) / 2); max-height: calc(var(--vh, 100vh) - 12px); }
+body.phone #top { padding: 5px 8px 6px; } body.phone #console { padding: 6px 8px 7px; }
+body.phone #wallet { flex-wrap: nowrap; gap: 4px; margin-bottom: 5px; }
+body.phone #wallet div { flex: 1 1 auto; display: grid; grid-template-columns: auto 1fr; column-gap: 6px; align-items: center; align-content: center; height: 34px; padding: 0 7px; border-radius: 8px; }
+body.phone #wallet dt { grid-row: 1 / 3; font-size: 0; gap: 0; } body.phone #wallet .coin { width: 15px; height: 15px; } body.phone #wallet .gem { width: 10px; height: 10px; margin: 0 3px; } body.phone #wallet .gem.big { width: 13px; height: 13px; margin: 0 2px; }
+body.phone #wallet dd { font-size: 17px; min-width: 0; padding-top: 2px; } body.phone #wallet small { font-size: 10px; line-height: 1; }
+body.phone #wallet .army { flex: 1 1 auto; height: 34px; } body.phone #wallet .army dt { font-size: 11px; } body.phone #wallet .army span { height: 5px; min-width: 30px; }
+body.phone #tabs { display: grid; grid-template-columns: repeat(4, 1fr); gap: 4px; margin-bottom: 5px; }
+#tabs button { border: 0; border-radius: 8px; height: 32px; background: #2c4d40; color: #cfe0d6; font-size: 14px; font-weight: 700; } #tabs button.on { background: var(--gold); color: var(--ink); }
+body.phone #lists { height: 118px; }
+body.phone #items, body.phone #cards { display: none; max-height: none; height: 100%; margin: 0; overflow: auto; gap: 4px; }
+body.phone[data-tab=money] #items { display: flex; flex-direction: column; flex-wrap: nowrap; }
+body.phone:not([data-tab=money]) #cards { display: grid; grid-template-columns: 1fr; grid-template-rows: none; grid-auto-flow: row; grid-auto-rows: 25px; align-content: start; }
+body.phone[data-tab=low] #cards { grid-template-columns: 1fr 1fr; grid-auto-rows: 34px; }
+body.phone #cards li { display: none; grid-column: auto; gap: 6px; padding: 0 8px 2px 4px; }
+body.phone[data-tab=low] #cards li[data-g=low], body.phone[data-tab=mid] #cards li[data-g=mid], body.phone[data-tab=high] #cards li[data-g=high] { display: flex; }
+body.phone #cards canvas { width: 24px; height: 24px; } body.phone #cards .w { font-size: 15px; } body.phone #cards .c { font-size: 12px; } body.phone #cards .r { display: none; }
+body.phone[data-tab=high] #cards .w { font-size: 13px; letter-spacing: -.3px; white-space: normal; line-height: 1; overflow: visible; }
+body.phone #items li { flex: none; height: auto; min-height: 28px; padding: 2px 10px 4px; font-size: 14px; line-height: 1.25; white-space: normal; } body.phone #items b { font-size: 12px; flex: none; }
+body.phone #type { height: 44px; font-size: 18px; padding: 0 12px; border-radius: 10px; }
+body.phone #typing { gap: 6px; }
+body.phone #send { display: block; flex: none; height: 44px; padding: 0 14px; border: 0; border-radius: 10px; background: var(--gold); color: var(--ink); font-weight: 700; }
+body.phone #hud { top: 5px; width: calc(100% - 12px); gap: 5px; } body.phone #hud .castle { font-size: 11px; padding: 3px 8px 5px; border-radius: 8px; } body.phone .castle .bar { margin-top: 2px; } body.phone .castle u { height: 7px; } body.phone #clock { font-size: 17px; padding: 7px 8px 5px; border-radius: 8px; }
+body.phone #corner { top: auto; bottom: 8px; left: 8px; right: auto; } body.phone:not([data-screen=game]) #corner { bottom: auto; top: 8px; left: auto; right: 8px; }
+body.phone #mini { right: 8px; bottom: 8px; width: 130px; height: 78px; } body.phone #cams { right: 8px; bottom: 92px; } body.phone #cams button, body.phone #corner button { height: 34px; font-size: 13px; }
+body.phone #side { top: 48px; left: 6px; width: calc(100% - 12px); } body.phone #roster div { font-size: 11px; padding: 1px 7px; border-left-width: 4px; }
+body.phone #feed { display: flex; left: 8px; bottom: 50px; max-width: calc(100% - 160px); gap: 2px; } body.phone #feed div { display: none; font-size: 12px; padding: 2px 8px; } body.phone #feed div:nth-last-child(-n+3) { display: block; }
+body.phone #status { top: 92px; gap: 4px; width: calc(100% - 12px); } body.phone #song { font-size: 12px; padding: 3px 10px; } body.phone #pause, body.phone #dark { top: 96px; font-size: 13px; padding: 5px 12px; }
+body.phone #bomb { padding: 4px 12px 6px; border-radius: 10px; } body.phone #bomb p { font-size: 12px; } body.phone #bombLeft { font-size: 17px; } body.phone #bombText { font-size: 18px; line-height: 1.2; }
+body.phone #banner { font-size: 38px; -webkit-text-stroke-width: 7px; top: 50%; }
+/* 키보드가 떠 있어 좁을 때: 전투를 보는 데 꼭 필요한 것만 남긴다 */
+body.phone.low :is(#mini, #cams, #roster) { display: none !important; } body.phone.low[data-screen=game] #corner { display: none; }
+body.phone.low #feed { bottom: 4px; max-width: calc(100% - 16px); } body.phone.low #feed div:nth-last-child(n+3) { display: none; }
+body.phone.low #status { top: 38px; } body.phone.low #pause, body.phone.low #dark { top: 40px; } body.phone.blind #dark { top: 4px; font-size: 11px; padding: 2px 10px; } body.phone.low #banner { font-size: 28px; -webkit-text-stroke-width: 5px; top: 60%; }
+body.phone.low #tabs button { height: 28px; } body.phone.low #wallet div, body.phone.low #wallet .army { height: 30px; } body.phone.low #wallet dd { font-size: 15px; } body.phone.low #lists { height: var(--list, 114px); }
+body.phone #spells { inset: -38px 0 0; } body.phone.low #spells { inset: -33px 0 0; } body.phone #spells p button { height: 24px; } body.phone #spellCards button { padding: 2px 4px; } body.phone #spellCards strong { font-size: 19px; line-height: 1.2; } body.phone #spellCards span { display: block; font-size: 11px; line-height: 1.2; }
+body.phone:not(.low) #myAugs { display: flex !important; } body.phone #myAugs li { font-size: 11px; padding: 1px 7px; }
+@media (max-width: 380px) { body.phone #wallet div { padding: 0 5px; column-gap: 4px; } body.phone #wallet dd { font-size: 14px; } body.phone #wallet small { font-size: 9px; } body.phone #wallet .army span { min-width: 0; } body.phone #items .lg { font-size: 13px; } body.phone #items b { font-size: 11px; } }
+/* 가로로 눕힌 채 키보드까지 뜬 경우 */
+body.phone.tiny #tabs { display: none; } body.phone.tiny #lists { height: 30px; } body.phone.tiny #stage { min-height: 40px; } body.phone.tiny #type, body.phone.tiny #send { height: 34px; } body.phone.tiny #console { padding: 3px 8px; }
+/* 증강 카드는 세로로 쌓아 글이 잘 읽히게 */
+@media (max-width: 600px) { body.phone #augCards { grid-template-columns: 1fr; } body.phone #augCards button { padding: 9px 12px 12px; } body.phone #augCards strong { font-size: 19px; margin-bottom: 3px; } body.phone #augCards span { font-size: 13px; } }

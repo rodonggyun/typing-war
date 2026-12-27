@@ -2,7 +2,7 @@
 <html lang="ko">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1, interactive-widget=resizes-content">
 <title>타자전쟁</title>
 <meta name="description" content="타자를 쳐서 유닛을 소환하고 상대 성을 무너뜨리는 실시간 대전 게임">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%232d6cdf'/%3E%3Cpath d='M10 7v18M10 16h12M22 7v18' stroke='%23fff' stroke-width='4' fill='none'/%3E%3C/svg%3E">
@@ -19,6 +19,7 @@
     <div class="big"><dt><i class="gem big"></i>큰 소환석</dt><dd id="big">0</dd><small id="bigRate"></small></div>
     <div class="army"><dt>팀 병력</dt><dd id="army">0/200</dd><span><i id="armyBar"></i></span></div>
   </dl>
+  <div id="tabs" role="group" aria-label="단어 묶음"><button data-tab="money">일꾼</button><button data-tab="low">기본</button><button data-tab="mid">중급</button><button data-tab="high">상급</button></div>
   <div id="lists">
     <ol id="items" aria-label="일꾼"></ol>
     <ol id="cards"></ol>
@@ -86,7 +87,8 @@
 
 <div id="console" class="in-game">
   <div id="typing">
-    <input id="type" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" placeholder="문장을 치고 엔터" aria-label="소환할 유닛의 문장">
+    <input id="type" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" enterkeyhint="send" placeholder="문장을 치고 엔터" aria-label="소환할 유닛의 문장">
+    <button id="send" type="button">보내기</button>
     <dl><div><dt>타/분</dt><dd id="cpm">0</dd></div><div><dt>연속</dt><dd id="combo">0</dd></div></dl>
   </div>
 </div>

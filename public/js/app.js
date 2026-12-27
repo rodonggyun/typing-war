@@ -43,7 +43,7 @@
   addEventListener('pointerdown', audio, true); addEventListener('keydown', audio, true);
   function audio() { try { ac = ac || new (window.AudioContext || window.webkitAudioContext)(); if (ac.state === 'suspended') ac.resume(); } catch { /* 소리 없이 진행 */ } }
   function paintMute() { $('mute').textContent = muted ? '소리 켜기' : '소리 끄기'; $('mute').setAttribute('aria-pressed', muted); }
-  $('mute').onclick = () => { muted = !muted; store.set('mute', muted ? '1' : '0'); paintMute(); if (screen === 'game') input.focus(); };
+  $('mute').onclick = () => { muted = !muted; store.set('mute', muted ? '1' : '0'); paintMute(); if (screen === 'game') refocus(); };
   paintMute();
 
   // ---------- 고르기 버튼 ----------
@@ -138,7 +138,8 @@
   function paintJobs(n) { ITEMS.forEach((t, i) => { const el = $(t.gives + 'Rate'), v = n[i] ? `+${n[i]}/${t.every > 1 ? t.every : ''}초` : ''; if (el.textContent !== v) el.textContent = v; }); }
   function paintArmy(n, cap) { $('army').textContent = `${n}/${cap}`; $('armyBar').style.transform = `scaleX(${Math.min(1, n / cap)})`; $('army').parentNode.classList.toggle('full', n >= cap); }
   const typedPart = (el, word, ends, n) => { const done = ends.filter(e => e <= n).length, m = document.createElement('mark'); m.textContent = word.slice(0, done); el.replaceChildren(m, word.slice(done)); };
-  function hint() {
+  function hint() { paintHint(); followTab(); }
+  function paintHint() {
     if (chant && !chant.hold) { paintChant(); return; }
     const raw = input.value, k = Sim.keys(raw); let any = false;
     for (const c of spellCards) {
@@ -247,7 +248,7 @@
 
   // ---------- 증강 ----------
   let offerKey = '', ownedKey = '', cap = Sim.CAP;
-  function choose(n) { if (online) net({ t: 'pick', n }); else if (local) local.game.choose(me, n); sfx.elite(); }
+  function choose(n) { if (online) net({ t: 'pick', n }); else if (local) { local.game.choose(me, n); onSnap(local.game.snapshot()); } sfx.elite(); } // 누른 김에 바로 이어서 칠 수 있게
   function paintAugs(p, names) {
     const x = (p && p[19]) || {}, offer = (p && p[10]) || [], to = x.t || [], key = offer.join() + '/' + to.join();
     const owned = p ? [p[9].join(), x.q, x.h].join('/') : '';
@@ -272,9 +273,13 @@
   }
 
   // ---------- 타자 입력 ----------
-  let waitingCommit = false, sentKeys = [];
-  input.addEventListener('beforeinput', e => { if (/^insertFrom(Paste|Drop)/.test(e.inputType)) e.preventDefault(); });
-  input.addEventListener('input', () => { if (!typeFrom && input.value) typeFrom = performance.now(); if (!input.value) typeFrom = 0; sfx.key(); hint(); tryCast(); });
+  let waitingCommit = false, composing = false, sentKeys = [];
+  input.addEventListener('compositionstart', () => { composing = true; });
+  input.addEventListener('beforeinput', e => {
+    if (/^insertFrom(Paste|Drop)/.test(e.inputType)) e.preventDefault();
+    else if (/^insert(LineBreak|Paragraph)$/.test(e.inputType) && !waitingCommit) { e.preventDefault(); setTimeout(submit, 0); } // 엔터 키를 알려 주지 않는 휴대폰 자판
+  });
+  input.addEventListener('input', () => { if (!typeFrom && input.value) typeFrom = performance.now(); if (!input.value) typeFrom = 0; sfx.key(); hint(); advance(); tryCast(); });
   input.addEventListener('keydown', e => {
     if (e.key === 'Tab') { e.preventDefault(); const m = ['front', 'mine', 'enemy', 'all']; setCam(m[(m.indexOf(view.mode) + (e.shiftKey ? 3 : 1)) % 4]); return; }
     if (chant && !chant.hold && /^(Arrow(Left|Up|Right|Down)|Home|End|PageUp|PageDown)$/.test(e.key)) { e.preventDefault(); return; } // 커서는 늘 글 끝에 둔다
@@ -284,7 +289,7 @@
     // 한글은 마지막 글자가 조합 중일 때 엔터가 눌리므로 조합이 끝난 뒤에 보낸다
     if (e.isComposing || e.keyCode === 229) { waitingCommit = true; setTimeout(() => { if (waitingCommit) { waitingCommit = false; input.blur(); input.focus(); submit(); } }, 120); } else { e.preventDefault(); submit(); }
   });
-  input.addEventListener('compositionend', () => { if (waitingCommit) { waitingCommit = false; setTimeout(submit, 0); } });
+  input.addEventListener('compositionend', () => { composing = false; if (waitingCommit) { waitingCommit = false; setTimeout(submit, 0); } });
   document.addEventListener('keydown', e => { if (screen === 'game' && document.activeElement !== input && !e.ctrlKey && !e.metaKey && !e.altKey && !(document.activeElement.tagName === 'BUTTON' && /^(Enter| |Tab)$/.test(e.key))) input.focus(); });
 
   function submit() {
@@ -298,7 +303,11 @@
   }
   function command(text, ms) {
     sentKeys.push(ms);
-    if (online) net({ t: 'cmd', text }); else if (local) ack(local.game.command(me, text)); else sentKeys.pop();
+    if (online) net({ t: 'cmd', text }); else {
+      advance();
+      if (!local) { sentKeys.pop(); return; }
+      ack(local.game.command(me, text)); onSnap(local.game.snapshot()); // 부른 유닛이 바로 보이게
+    }
   }
   function ack(r) {
     const ms = sentKeys.shift() || 0;
@@ -325,11 +334,37 @@
     $('feed').append(d); while ($('feed').children.length > 5) $('feed').firstChild.remove(); setTimeout(() => d.remove(), 3500);
   }
 
+  // ---------- 휴대폰 ----------
+  // 키보드가 올라오면 실제로 보이는 높이에 맞춰 화면을 다시 짠다. 아이폰은 키보드가 화면을 덮기만 해서 직접 재야 한다.
+  const vv = window.visualViewport; let phone = false;
+  function fit() {
+    const W = vv ? vv.width * vv.scale : innerWidth, H = vv ? vv.height * vv.scale : innerHeight, b = document.body;
+    phone = W <= 820 || (matchMedia('(pointer: coarse)').matches && Math.min(screen.width, screen.height) <= 600);
+    b.classList.toggle('phone', phone); b.classList.toggle('low', phone && H < 520); b.classList.toggle('tiny', phone && H < 270);
+    b.style.setProperty('--list', Math.max(60, Math.min(118, H - 212)) + 'px'); // 아주 작은 화면에서는 단어 목록을 줄여 전장을 남긴다
+    b.style.setProperty('--vh', Math.round(H) + 'px'); b.style.setProperty('--vt', Math.round(vv ? vv.offsetTop : 0) + 'px');
+  }
+  if (vv) { vv.addEventListener('resize', fit); vv.addEventListener('scroll', fit); }
+  addEventListener('resize', fit);
+  function setTab(t) { document.body.dataset.tab = t; document.querySelectorAll('#tabs button').forEach(b => b.classList.toggle('on', b.dataset.tab === t)); }
+  $('tabs').onclick = e => { if (e.target.dataset.tab) setTab(e.target.dataset.tab); };
+  for (const c of all) c.li.dataset.g = !c.u ? (c === spellCard ? 'low' : 'money') : !c.u.hp ? 'money' : c.u.big ? 'high' : c.u.stone ? 'mid' : 'low';
+  // 치고 있는 단어가 다른 묶음에 있으면 그 묶음으로 넘어간다
+  function followTab() {
+    if (!phone || !input.value || (chant && !chant.hold)) return;
+    const hit = all.filter(c => !c.li.hidden && c.li.classList.contains('hit'));
+    if (hit.length && !hit.some(c => c.li.dataset.g === document.body.dataset.tab)) setTab(hit[0].li.dataset.g);
+  }
+  // 단어나 단추를 눌러도 키보드가 내려가지 않게 한다. 키보드를 내려 둔 휴대폰에서는 저절로 올리지 않는다.
+  for (const id of ['top', 'cams', 'corner', 'field', 'send']) $(id).addEventListener('mousedown', e => e.preventDefault());
+  function refocus() { if (!phone || document.activeElement === input) input.focus(); }
+  $('send').onclick = () => { waitingCommit = false; if (composing) { input.blur(); input.focus(); } submit(); };
+
   // ---------- 카메라 ----------
   function setCam(m) { view.mode = m; document.querySelectorAll('#cams button').forEach(b => b.classList.toggle('on', b.dataset.cam === m)); }
-  $('cams').onclick = e => { if (e.target.dataset.cam) { setCam(e.target.dataset.cam); input.focus(); } };
+  $('cams').onclick = e => { if (e.target.dataset.cam) { setCam(e.target.dataset.cam); refocus(); } };
   let drag = null;
-  $('field').addEventListener('pointerdown', e => { if (screen !== 'game') return; drag = [e.clientX, e.clientY]; $('field').setPointerCapture(e.pointerId); e.preventDefault(); input.focus(); });
+  $('field').addEventListener('pointerdown', e => { if (screen !== 'game') return; drag = [e.clientX, e.clientY]; $('field').setPointerCapture(e.pointerId); e.preventDefault(); refocus(); });
   $('field').addEventListener('pointermove', e => {
     if (!drag) return;
     const dx = e.clientX - drag[0], dy = e.clientY - drag[1];
@@ -339,7 +374,7 @@
   addEventListener('pointerup', () => { drag = null; }); addEventListener('pointercancel', () => { drag = null; });
   $('field').addEventListener('wheel', e => { if (screen !== 'game') return; e.preventDefault(); view.zoom = Math.max(0.5, Math.min(2.2, view.zoom * (e.deltaY > 0 ? 0.88 : 1.14))); }, { passive: false });
   const mini = e => { const b = $('mini').getBoundingClientRect(); setCam('free'); view.cam.x = (e.clientX - b.left) / b.width * Sim.WORLD.w; view.cam.y = (e.clientY - b.top) / b.height * Sim.WORLD.h; };
-  $('mini').addEventListener('pointerdown', e => { e.preventDefault(); $('mini').setPointerCapture(e.pointerId); mini(e); input.focus(); });
+  $('mini').addEventListener('pointerdown', e => { e.preventDefault(); $('mini').setPointerCapture(e.pointerId); mini(e); refocus(); });
   $('mini').addEventListener('pointermove', e => { if (e.buttons) mini(e); });
 
   // ---------- 전투 ----------
@@ -431,8 +466,10 @@
   function leaveRoom() { if (room) { net({ t: 'leave' }); room = null; } }
 
   // 전투 계산은 화면 그리기와 따로 돈다. 느린 기기에서도 게임 시간이 늘어지지 않는다.
-  let last = performance.now(), ticks = 0;
-  setInterval(() => {
+  // 휴대폰은 키보드가 떠 있는 동안 타이머나 화면 갱신을 늦추기도 하므로, 글자를 칠 때와 화면을 그릴 때도 시간을 맞춘다.
+  let last = performance.now(), ticks = 0, busy = false;
+  function advance() { if (busy) return; busy = true; try { play(); } finally { busy = false; } if (performance.now() - prev > 100) draw(performance.now()); }
+  function play() {
     const now = performance.now(), dt = Math.min(1, (now - last) / 1000); last = now;
     if (!local || !(local.demo || screen === 'game') || (!local.demo && now < startAt)) return;
     local.acc += dt;
@@ -443,14 +480,15 @@
         if (g.over) { if (local.demo) demo(); else local = null; break; }
       }
     }
-  }, 50);
+  }
   let prev = performance.now();
-  function loop(now) {
+  setInterval(advance, 50);
+  function draw(now) {
     const dt = Math.max(0, Math.min(0.25, (now - prev) / 1000)); prev = now;
     if (screen === 'game') banner(now);
     view.frame(dt, now / 1000);
-    requestAnimationFrame(loop);
   }
+  function loop(now) { requestAnimationFrame(loop); advance(); draw(Math.max(now, prev)); }
 
   // ---------- 온라인 ----------
   function net(m) { if (ws && ws.readyState === 1) ws.send(JSON.stringify(m)); }
@@ -516,5 +554,5 @@
   $('again').onclick = () => { if (online && room) { online = false; demo(); paintLobby(); show('lobby'); } else if (online) home(); else solo(); };
   $('copy').onclick = async () => { const u = `${location.origin}${location.pathname}?room=${room.code}`; try { await navigator.clipboard.writeText(u); toast('초대 주소를 복사했습니다.'); } catch { prompt('이 주소를 복사하세요', u); } };
 
-  setRules(null); demo(); show('home'); connect(); requestAnimationFrame(loop);
+  fit(); setTab('low'); setRules(null); demo(); show('home'); connect(); requestAnimationFrame(loop);
 })();
