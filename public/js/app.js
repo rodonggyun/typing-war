@@ -76,10 +76,10 @@
     li.append(cv, w, r, c); $('cards').insertBefore(li, $('cards').children[2]);
     return { word: Sim.SPELL_WORD, keys: Sim.keys(Sim.SPELL_WORD), blank: [], li, w, c, ends: endsOf(Sim.SPELL_WORD) };
   })();
-  const gain = t => (t.gold ? `+${t.gold}G` : t.big ? '큰 소환석 +1' : '소환석 +1');
+  const gain = t => `${t.every}초마다 ${t.gives === 'gold' ? '1G' : t.gives === 'big' ? '큰 소환석 1' : '소환석 1'}`;
   const itemCards = ITEMS.map(u => {
     const li = document.createElement('li'), w = document.createElement('span'), b = document.createElement('b');
-    li.className = u.gold ? '' : u.big ? 'st lg' : 'st'; w.className = 'w'; w.textContent = u.word; b.textContent = gain(u); li.title = `${u.strokes}타`;
+    li.className = u.gives === 'gold' ? '' : u.gives === 'big' ? 'st lg' : 'st'; w.className = 'w'; w.textContent = u.word; b.textContent = gain(u); li.title = `${u.strokes}타`;
     li.append(w, b); $('items').append(li);
     return { u, li, w };
   });
@@ -126,7 +126,7 @@
     const key = [gold, stone, big, free, freeCap].join(); if (key === walletKey) return; walletKey = key;
     for (const [id, v] of [['gold', gold], ['stone', stone], ['big', big]]) {
       const el = $(id), was = +el.dataset.v || 0; if (was === v) continue;
-      el.dataset.v = v; el.textContent = v.toLocaleString(); el.classList.remove('up', 'down'); void el.offsetWidth; el.classList.add(v > was ? 'up' : 'down');
+      el.dataset.v = v; el.textContent = v.toLocaleString(); el.classList.remove('up', 'down'); void el.offsetWidth; if (v < was) el.classList.add('down'); else if (id !== 'gold' || v - was >= 100) el.classList.add('up'); // 골드는 늘 조금씩 늘어나니 깜빡이지 않는다
     }
     for (const c of cards) {
       const q = c.cost; if (!q.gold) c.c.textContent = `무료 ${free}/${freeCap}`;
@@ -134,6 +134,8 @@
     }
     lottoCard.li.classList.toggle('poor', gold < Sim.LOTTO);
   }
+  // 우리 팀이 버는 속도
+  function paintJobs(n) { ITEMS.forEach((t, i) => { const el = $(t.gives + 'Rate'), v = n[i] ? `+${n[i]}/${t.every > 1 ? t.every : ''}초` : ''; if (el.textContent !== v) el.textContent = v; }); }
   function paintArmy(n, cap) { $('army').textContent = `${n}/${cap}`; $('armyBar').style.transform = `scaleX(${Math.min(1, n / cap)})`; $('army').parentNode.classList.toggle('full', n >= cap); }
   const typedPart = (el, word, ends, n) => { const done = ends.filter(e => e <= n).length, m = document.createElement('mark'); m.textContent = word.slice(0, done); el.replaceChildren(m, word.slice(done)); };
   function hint() {
@@ -311,7 +313,7 @@
       reblank(); hint();
       const c = r.item !== undefined ? itemCards[r.item] : cards[r.unit]; c.li.classList.remove('pop'); void c.li.offsetWidth; c.li.classList.add('pop');
       if (ms > 60) { speed.keys += r.strokes; speed.ms += ms; $('cpm').textContent = Math.round(speed.keys / speed.ms * 60000); }
-      if (r.item !== undefined) { sfx.ok(Math.min(12, r.combo)); feed(gain(c.u)); } else if (r.hero) sfx.elite(); else if (r.elite) { sfx.elite(); feed(`정예 ${c.u.word} 출격!`, 'elite'); } else { sfx.ok(Math.min(12, r.combo)); feed(`${c.u.word} 출격`); }
+      if (r.item !== undefined) { sfx.ok(Math.min(12, r.combo)); feed(`${['일꾼', '연금술사', '우주의 도움'][r.item]} +1 (${gain(c.u)})`); } else if (r.hero) sfx.elite(); else if (r.elite) { sfx.elite(); feed(`정예 ${c.u.word} 출격!`, 'elite'); } else { sfx.ok(Math.min(12, r.combo)); feed(`${c.u.word} 출격`); }
     } else if (r.reason !== 'over') {
       sfx.bad(); input.classList.remove('shake'); void input.offsetWidth; input.classList.add('shake');
       feed({ miss: '오타! 연속 기록이 끊겼습니다', stop: '포잇 만 칠 수 있습니다', mob: `포잇 유닛은 ${Sim.MOB_CAP}마리까지 나옵니다`, bomb: '폭탄부터 처리하세요', cap: `팀 병력이 가득 찼습니다 (${cap})`, cost: '팀 자원이 부족합니다: ' + [r.gold && `${r.gold}G`, r.stone && `소환석 ${r.stone}개`, r.big && `큰 소환석 ${r.big}개`].filter(Boolean).join(', '), free: '우리 팀의 병사와 궁수가 가득 찼습니다', spell: '우리 팀이 주문을 모두 썼습니다', fast: '너무 빠릅니다. 잠시 뒤 다시 치세요' }[r.reason] || '');
@@ -346,7 +348,7 @@
     team = t; me = index; lastSnap = null; hot = false; speed = { keys: 0, ms: 0 }; sentKeys = []; typeFrom = 0;
     document.body.dataset.team = t; view.reset(t, index); view.zoom = 1; setCam('front');
     cards.forEach(c => drawIcon(c.cv, c.u.id, t));
-    $('cpm').textContent = $('combo').textContent = '0'; paintArmy(0, Sim.CAP); $('clock').textContent = '0:00'; $('clock').className = '';
+    $('cpm').textContent = $('combo').textContent = '0'; paintArmy(0, Sim.CAP); paintJobs([0, 0, 0]); $('clock').textContent = '0:00'; $('clock').className = '';
     paintStructs([0, 1].map(() => Sim.STRUCTS.flatMap(q => [1, 1]))); ['A', 'B'].forEach(k => { $('num' + k).textContent = ''; });
     $('pause').hidden = $('dark').hidden = true; closeSpell(); spellCard.c.textContent = `무료 ${Sim.SPELL_MAX}/${Sim.SPELL_MAX}`; spellCard.li.classList.remove('poor'); paintAugs(null); setRules(null); paintBomb(null); $('song').hidden = true; $('roster').replaceChildren(); rosterKey = ''; document.body.classList.remove('blind'); paintWallet(0, 0, 0, 0, 0, Sim.FREE_CAP); $('feed').replaceChildren(); input.value = ''; hint(); show('game');
     startAt = performance.now() + count * 1000; bannerN = -1;
@@ -373,6 +375,7 @@
     lastSnap = s;
     paintStructs(s.st); paintRoster(s.p); document.body.classList.toggle('blind', s.dark[team] > 0);
     const sec = Math.floor(s.time); $('clock').textContent = `${Math.floor(sec / 60)}:${String(sec % 60).padStart(2, '0')}`;
+    paintJobs(s.job[team]);
     if (s.p[me]) paintArmy(s.p[me][7], s.p[me][12]);
     const x = (s.p[me] && s.p[me][19]) || {}, mine = !!(s.p[me] && (s.p[me][10] || x.t));
     paintAugs(s.p[me], s.p.map(p => p[0])); setRules(s.p[me]); mobCard.b.textContent = `${x.m || 0}/${Sim.MOB_CAP}`;

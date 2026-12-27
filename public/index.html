@@ -14,13 +14,13 @@
 <body data-screen="home">
 <div id="top" class="in-game">
   <dl id="wallet" aria-label="우리 팀 자원">
-    <div class="gold"><dt><i class="coin"></i>골드</dt><dd id="gold">0</dd></div>
-    <div class="stone"><dt><i class="gem"></i>소환석</dt><dd id="stone">0</dd></div>
-    <div class="big"><dt><i class="gem big"></i>큰 소환석</dt><dd id="big">0</dd></div>
+    <div class="gold"><dt><i class="coin"></i>골드</dt><dd id="gold">0</dd><small id="goldRate"></small></div>
+    <div class="stone"><dt><i class="gem"></i>소환석</dt><dd id="stone">0</dd><small id="stoneRate"></small></div>
+    <div class="big"><dt><i class="gem big"></i>큰 소환석</dt><dd id="big">0</dd><small id="bigRate"></small></div>
     <div class="army"><dt>팀 병력</dt><dd id="army">0/200</dd><span><i id="armyBar"></i></span></div>
   </dl>
   <div id="lists">
-    <ol id="items" aria-label="골드와 소환석"></ol>
+    <ol id="items" aria-label="일꾼"></ol>
     <ol id="cards"></ol>
     <section id="spells" hidden aria-label="주문 고르기"><p>어떤 주문을 외울까요? 이름을 치고 엔터 <button type="button">취소 (Esc)</button></p><div id="spellCards"></div></section>
   </div>
